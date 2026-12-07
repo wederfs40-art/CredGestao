@@ -2,6 +2,7 @@ import type { Config, Context } from "@netlify/functions";
 import {
   errorJson,
   formatCpf,
+  formatDbError,
   generatePin,
   generateToken,
   getDb,
@@ -129,38 +130,78 @@ export default async (req: Request, context: Context) => {
 
       const protocolCode = `PRE-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      const [created] = await db.sql<Record<string, unknown>>`
-        INSERT INTO pre_analyses (
-          protocol_code, invite_token,
-          full_name, cpf, birth_date, phone, cep, address, kyc_verified,
-          lgpd_accepted, lgpd_accepted_at, lgpd_ip,
-          work_location, company_name, profession, employment_time, employment_months, employment_type,
-          monthly_income, other_income,
-          existing_loans, existing_loans_monthly, existing_financing, existing_financing_monthly,
-          monthly_expenses, stated_payment_capacity,
-          has_vehicle, vehicle_plate, has_property, has_gold_or_other, collateral_description, collateral_estimated_value, collateral_paid_off_and_owned,
-          requested_amount, loan_purpose, desired_holding_period, desired_payoff_months, desired_monthly_payment, preferred_modality,
-          preliminary_score, suggested_limit, verdict, income_commitment_pct, estimated_payment_capacity, report_json, status
-        ) VALUES (
-          ${protocolCode}, ${body.inviteToken || null},
-          ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${body.cep || null}, ${address}, ${hasKycSelfie},
-          TRUE, NOW(), ${String(lgpdIp).slice(0, 80)},
-          ${body.workLocation || null}, ${body.companyName || null}, ${body.profession || null},
-          ${body.employmentTime || null}, ${Math.max(0, Math.round(toNum(body.employmentMonths)))}, ${body.employmentType || null},
-          ${toNum(body.monthlyIncome)}, ${toNum(body.otherIncome)},
-          ${body.existingLoans || null}, ${toNum(body.existingLoansMonthly)}, ${body.existingFinancing || null}, ${toNum(body.existingFinancingMonthly)},
-          ${toNum(body.monthlyExpenses)}, ${toNum(body.statedPaymentCapacity)},
-          ${Boolean(body.hasVehicle)}, ${body.vehiclePlate ? String(body.vehiclePlate).trim().toUpperCase() : null}, ${Boolean(body.hasProperty)}, ${Boolean(body.hasGoldOrOther)},
-          ${body.collateralDescription || null}, ${toNum(body.collateralEstimatedValue)}, ${Boolean(body.collateralPaidOffAndOwned)},
-          ${toNum(body.requestedAmount)}, ${body.loanPurpose || null}, ${body.desiredHoldingPeriod || null},
-          ${Math.max(1, Math.round(toNum(body.desiredPayoffMonths) || 6))}, ${toNum(body.desiredMonthlyPayment)},
-          ${body.preferredModality === "juros_mensais" ? "juros_mensais" : "amortizacao"},
-          ${evaluation.preliminaryScore}, ${evaluation.suggestedLimit}, ${evaluation.verdict},
-          ${evaluation.incomeCommitmentPct}, ${evaluation.estimatedPaymentCapacity}, ${JSON.stringify(evaluation.report)}::jsonb,
-          'nova'
-        )
-        RETURNING id, protocol_code, full_name, created_at
-      `;
+      let created: Record<string, unknown> | undefined;
+      try {
+        const rows = await db.sql<Record<string, unknown>>`
+          INSERT INTO pre_analyses (
+            protocol_code, invite_token,
+            full_name, cpf, birth_date, phone, cep, address, kyc_verified,
+            lgpd_accepted, lgpd_accepted_at, lgpd_ip,
+            work_location, company_name, profession, employment_time, employment_months, employment_type,
+            monthly_income, other_income,
+            existing_loans, existing_loans_monthly, existing_financing, existing_financing_monthly,
+            monthly_expenses, stated_payment_capacity,
+            has_vehicle, vehicle_plate, has_property, has_gold_or_other, collateral_description, collateral_estimated_value, collateral_paid_off_and_owned,
+            requested_amount, loan_purpose, desired_holding_period, desired_payoff_months, desired_monthly_payment, preferred_modality,
+            preliminary_score, suggested_limit, verdict, income_commitment_pct, estimated_payment_capacity, report_json, status
+          ) VALUES (
+            ${protocolCode}, ${body.inviteToken || null},
+            ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${body.cep || null}, ${address}, ${hasKycSelfie},
+            TRUE, NOW(), ${String(lgpdIp).slice(0, 80)},
+            ${body.workLocation || null}, ${body.companyName || null}, ${body.profession || null},
+            ${body.employmentTime || null}, ${Math.max(0, Math.round(toNum(body.employmentMonths)))}, ${body.employmentType || null},
+            ${toNum(body.monthlyIncome)}, ${toNum(body.otherIncome)},
+            ${body.existingLoans || null}, ${toNum(body.existingLoansMonthly)}, ${body.existingFinancing || null}, ${toNum(body.existingFinancingMonthly)},
+            ${toNum(body.monthlyExpenses)}, ${toNum(body.statedPaymentCapacity)},
+            ${Boolean(body.hasVehicle)}, ${body.vehiclePlate ? String(body.vehiclePlate).trim().toUpperCase() : null}, ${Boolean(body.hasProperty)}, ${Boolean(body.hasGoldOrOther)},
+            ${body.collateralDescription || null}, ${toNum(body.collateralEstimatedValue)}, ${Boolean(body.collateralPaidOffAndOwned)},
+            ${toNum(body.requestedAmount)}, ${body.loanPurpose || null}, ${body.desiredHoldingPeriod || null},
+            ${Math.max(1, Math.round(toNum(body.desiredPayoffMonths) || 6))}, ${toNum(body.desiredMonthlyPayment)},
+            ${body.preferredModality === "juros_mensais" ? "juros_mensais" : "amortizacao"},
+            ${evaluation.preliminaryScore}, ${evaluation.suggestedLimit}, ${evaluation.verdict},
+            ${evaluation.incomeCommitmentPct}, ${evaluation.estimatedPaymentCapacity}, ${JSON.stringify(evaluation.report)}::jsonb,
+            'nova'
+          )
+          RETURNING id, protocol_code, full_name, created_at
+        `;
+        created = rows[0];
+      } catch (insertErr: any) {
+        const pgCode = insertErr?.cause?.code || insertErr?.code;
+        if (pgCode !== "42703") throw insertErr;
+        // Fallback for databases that have not applied migrations 160000/170000 yet
+        const rows = await db.sql<Record<string, unknown>>`
+          INSERT INTO pre_analyses (
+            protocol_code, invite_token,
+            full_name, cpf, birth_date, phone, address,
+            work_location, company_name, profession, employment_time, employment_months, employment_type,
+            monthly_income, other_income,
+            existing_loans, existing_loans_monthly, existing_financing, existing_financing_monthly,
+            monthly_expenses, stated_payment_capacity,
+            has_vehicle, has_property, has_gold_or_other, collateral_description, collateral_estimated_value, collateral_paid_off_and_owned,
+            requested_amount, loan_purpose, desired_holding_period, desired_payoff_months, desired_monthly_payment, preferred_modality,
+            preliminary_score, suggested_limit, verdict, income_commitment_pct, estimated_payment_capacity, report_json, status
+          ) VALUES (
+            ${protocolCode}, ${body.inviteToken || null},
+            ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${address},
+            ${body.workLocation || null}, ${body.companyName || null}, ${body.profession || null},
+            ${body.employmentTime || null}, ${Math.max(0, Math.round(toNum(body.employmentMonths)))}, ${body.employmentType || null},
+            ${toNum(body.monthlyIncome)}, ${toNum(body.otherIncome)},
+            ${body.existingLoans || null}, ${toNum(body.existingLoansMonthly)}, ${body.existingFinancing || null}, ${toNum(body.existingFinancingMonthly)},
+            ${toNum(body.monthlyExpenses)}, ${toNum(body.statedPaymentCapacity)},
+            ${Boolean(body.hasVehicle)}, ${Boolean(body.hasProperty)}, ${Boolean(body.hasGoldOrOther)},
+            ${body.collateralDescription || null}, ${toNum(body.collateralEstimatedValue)}, ${Boolean(body.collateralPaidOffAndOwned)},
+            ${toNum(body.requestedAmount)}, ${body.loanPurpose || null}, ${body.desiredHoldingPeriod || null},
+            ${Math.max(1, Math.round(toNum(body.desiredPayoffMonths) || 6))}, ${toNum(body.desiredMonthlyPayment)},
+            ${body.preferredModality === "juros_mensais" ? "juros_mensais" : "amortizacao"},
+            ${evaluation.preliminaryScore}, ${evaluation.suggestedLimit}, ${evaluation.verdict},
+            ${evaluation.incomeCommitmentPct}, ${evaluation.estimatedPaymentCapacity}, ${JSON.stringify(evaluation.report)}::jsonb,
+            'nova'
+          )
+          RETURNING id, protocol_code, full_name, created_at
+        `;
+        created = rows[0];
+      }
+      if (!created) return errorJson("Não foi possível salvar a pré-análise.", 500);
 
       // Attach any pre-uploaded documents to this pre_analysis id
       if (uploadedDocumentIds.length > 0 && created?.id) {
@@ -389,7 +430,7 @@ export default async (req: Request, context: Context) => {
     return errorJson("Rota de pré-análise não encontrada.", 404);
   } catch (err) {
     console.error("api-pre-analyses error:", err);
-    return errorJson(`Erro interno: ${err instanceof Error ? err.message : String(err)}`, 500);
+    return errorJson(`Erro interno: ${formatDbError(err)}`, 500);
   }
 };
 

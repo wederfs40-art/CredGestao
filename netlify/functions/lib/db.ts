@@ -35,6 +35,24 @@ export function errorJson(message: string, status = 400): Response {
   return json({ error: message }, status);
 }
 
+export function formatDbError(err: unknown): string {
+  const e = err as { message?: string; code?: string; cause?: { message?: string; code?: string } };
+  const pgCode = e?.cause?.code || e?.code || "";
+  const causeMsg = e?.cause?.message || "";
+  const baseMsg = e?.message || String(err);
+
+  if (pgCode === "42P01" || causeMsg.includes("does not exist")) {
+    return `Banco de dados local desatualizado (${causeMsg || pgCode}). Execute "npx netlify database migrations apply" no terminal do projeto e tente novamente.`;
+  }
+  if (pgCode === "42703") {
+    return `Coluna ausente no banco local (${causeMsg}). Execute "npx netlify database migrations apply" no terminal do projeto.`;
+  }
+  if (causeMsg) {
+    return `${causeMsg} (${baseMsg.slice(0, 140)})`;
+  }
+  return baseMsg;
+}
+
 function getSigningSecret(): string {
   return getEnv("SESSION_SECRET") || "credgestao-default-session-secret-change-in-prod";
 }
