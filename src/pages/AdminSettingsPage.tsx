@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Copy, QrCode, Save, Settings } from "lucide-react";
+import { Copy, QrCode, Save, Settings, ShieldCheck } from "lucide-react";
 import { apiFetch } from "../lib/api";
 import PwaInstallBanner from "../components/PwaInstallBanner";
 import { useAdmin } from "./AdminLayout";
@@ -9,6 +9,7 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [savingGeneral, setSavingGeneral] = useState(false);
   const [savingPix, setSavingPix] = useState(false);
+  const [savingAnalysis, setSavingAnalysis] = useState(false);
   const [pixWebhookUrl, setPixWebhookUrl] = useState("");
 
   const [generalForm, setGeneralForm] = useState({
@@ -31,6 +32,21 @@ export default function AdminSettingsPage() {
     wooviAppId: "",
     mercadoPagoToken: "",
     webhookSecret: "credgestao-pix-hook",
+  });
+
+  const [analysisForm, setAnalysisForm] = useState({
+    bureauProvider: "simulacao",
+    asaasApiKey: "",
+    asaasSandbox: true,
+    assertivaClientId: "",
+    assertivaClientSecret: "",
+    infosimplesToken: "",
+    aiProvider: "gemini",
+    geminiApiKey: "",
+    openaiApiKey: "",
+    hardRuleMaxRestrictionsValue: "1500",
+    hardRuleMinBureauScore: "350",
+    hardRuleMaxIncomeDivergencePct: "25",
   });
 
   useEffect(() => {
@@ -59,6 +75,29 @@ export default function AdminSettingsPage() {
             wooviAppId: res.pix.wooviAppId || "",
             mercadoPagoToken: res.pix.mercadoPagoToken || "",
             webhookSecret: res.pix.webhookSecret || "credgestao-pix-hook",
+          });
+        }
+        if (res.creditAnalysis) {
+          setAnalysisForm({
+            bureauProvider: res.creditAnalysis.bureauProvider || "simulacao",
+            asaasApiKey: res.creditAnalysis.asaasApiKey || "",
+            asaasSandbox:
+              res.creditAnalysis.asaasSandbox !== undefined
+                ? Boolean(res.creditAnalysis.asaasSandbox)
+                : true,
+            assertivaClientId: res.creditAnalysis.assertivaClientId || "",
+            assertivaClientSecret: res.creditAnalysis.assertivaClientSecret || "",
+            infosimplesToken: res.creditAnalysis.infosimplesToken || "",
+            aiProvider: res.creditAnalysis.aiProvider || "gemini",
+            geminiApiKey: res.creditAnalysis.geminiApiKey || "",
+            openaiApiKey: res.creditAnalysis.openaiApiKey || "",
+            hardRuleMaxRestrictionsValue: String(
+              res.creditAnalysis.hardRuleMaxRestrictionsValue ?? 1500
+            ),
+            hardRuleMinBureauScore: String(res.creditAnalysis.hardRuleMinBureauScore ?? 350),
+            hardRuleMaxIncomeDivergencePct: String(
+              res.creditAnalysis.hardRuleMaxIncomeDivergencePct ?? 25
+            ),
           });
         }
         if (res.pixWebhookUrl) setPixWebhookUrl(res.pixWebhookUrl);
@@ -110,16 +149,39 @@ export default function AdminSettingsPage() {
     }
   }
 
+  async function handleSaveAnalysis(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingAnalysis(true);
+    try {
+      await apiFetch("/api/admin/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          creditAnalysis: {
+            ...analysisForm,
+            hardRuleMaxRestrictionsValue: Number(analysisForm.hardRuleMaxRestrictionsValue),
+            hardRuleMinBureauScore: Number(analysisForm.hardRuleMinBureauScore),
+            hardRuleMaxIncomeDivergencePct: Number(analysisForm.hardRuleMaxIncomeDivergencePct),
+          },
+        }),
+      });
+      showToast("Configurações de Análise de Crédito Real (Bureau + IA) salvas!");
+    } catch (err: any) {
+      showToast(err.message || "Erro ao salvar configurações de análise.");
+    } finally {
+      setSavingAnalysis(false);
+    }
+  }
+
   if (loading) return <div className="card empty-state">Carregando configurações...</div>;
 
   return (
     <div className="stack-lg">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Configurações, PIX Automático e Multas</h1>
+          <h1 className="page-title">Configurações, Análise Real e PIX</h1>
           <p className="page-subtitle">
-            Personalize marca, senha, regras padrão de multa/juros de atraso e integração de PIX
-            com baixa automática.
+            Configure Bureau de Crédito (Serasa/Assertiva), IA documental, regras de corte, PIX
+            automático e identidade da operação.
           </p>
         </div>
       </div>
@@ -341,6 +403,227 @@ export default function AdminSettingsPage() {
           </div>
         </form>
       </div>
+
+      {/* Real Credit Analysis Engine Settings */}
+      <form className="card stack-md" onSubmit={handleSaveAnalysis}>
+        <div className="flex-row">
+          <ShieldCheck size={18} style={{ color: "var(--brand-primary)" }} />
+          <div>
+            <h2 className="card-title">Análise de Crédito Real (Bureau • IA Documental • Regras de Corte)</h2>
+            <div className="text-xs text-muted">
+              Conecte seu provedor de consulta CPF/Serasa, chave de IA para leitura automática de
+              holerites/extratos e defina as regras automáticas de bloqueio.
+            </div>
+          </div>
+        </div>
+
+        <div className="grid-2">
+          <div className="stack-md">
+            <div className="form-field">
+              <label className="form-label">Provedor de Bureau de Crédito (CPF / Serasa)</label>
+              <select
+                className="form-select"
+                value={analysisForm.bureauProvider}
+                onChange={(e) =>
+                  setAnalysisForm({ ...analysisForm, bureauProvider: e.target.value })
+                }
+              >
+                <option value="simulacao">
+                  Modo Simulação / Testes (gratuito — gera cenários determinísticos por CPF)
+                </option>
+                <option value="asaas_serasa">
+                  Asaas Credit Bureau / Serasa (consulta real pay-per-use)
+                </option>
+                <option value="assertiva">
+                  Assertiva Crédito Mix (OAuth2 — CPF, Score, Restrições e Renda Presumida)
+                </option>
+                <option value="infosimples">
+                  Infosimples — Situação Cadastral Receita Federal (CPF)
+                </option>
+              </select>
+            </div>
+
+            {analysisForm.bureauProvider === "asaas_serasa" && (
+              <>
+                <div className="form-field">
+                  <label className="form-label">
+                    Asaas API Key (deixe vazio para reaproveitar a chave do PIX)
+                  </label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    value={analysisForm.asaasApiKey}
+                    onChange={(e) =>
+                      setAnalysisForm({ ...analysisForm, asaasApiKey: e.target.value })
+                    }
+                    placeholder="$aact_..."
+                  />
+                </div>
+                <label className={`checkbox-card ${analysisForm.asaasSandbox ? "checked" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={analysisForm.asaasSandbox}
+                    onChange={(e) =>
+                      setAnalysisForm({ ...analysisForm, asaasSandbox: e.target.checked })
+                    }
+                  />
+                  <span className="text-sm fw-600">Usar ambiente Sandbox Asaas (testes)</span>
+                </label>
+              </>
+            )}
+
+            {analysisForm.bureauProvider === "assertiva" && (
+              <div className="form-grid">
+                <div className="form-field">
+                  <label className="form-label">Assertiva Client ID</label>
+                  <input
+                    className="form-input"
+                    value={analysisForm.assertivaClientId}
+                    onChange={(e) =>
+                      setAnalysisForm({ ...analysisForm, assertivaClientId: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Assertiva Client Secret</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    value={analysisForm.assertivaClientSecret}
+                    onChange={(e) =>
+                      setAnalysisForm({ ...analysisForm, assertivaClientSecret: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
+            {analysisForm.bureauProvider === "infosimples" && (
+              <div className="form-field">
+                <label className="form-label">Token API Infosimples</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={analysisForm.infosimplesToken}
+                  onChange={(e) =>
+                    setAnalysisForm({ ...analysisForm, infosimplesToken: e.target.value })
+                  }
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="stack-md">
+            <div className="form-field">
+              <label className="form-label">Motor de IA para OCR de Documentos (Holerite / Extrato / RG)</label>
+              <select
+                className="form-select"
+                value={analysisForm.aiProvider}
+                onChange={(e) => setAnalysisForm({ ...analysisForm, aiProvider: e.target.value })}
+              >
+                <option value="gemini">
+                  Google Gemini 2.5 Flash (lê PDF e fotos de holerite/extrato/RG)
+                </option>
+                <option value="openai">OpenAI GPT-4o-mini Vision (lê fotos de documentos)</option>
+                <option value="heuristica">
+                  Apenas Auditoria Estrutural (sem chave de IA — valida presença de anexos)
+                </option>
+              </select>
+            </div>
+
+            {analysisForm.aiProvider === "gemini" && (
+              <div className="form-field">
+                <label className="form-label">Google Gemini API Key</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={analysisForm.geminiApiKey}
+                  onChange={(e) =>
+                    setAnalysisForm({ ...analysisForm, geminiApiKey: e.target.value })
+                  }
+                  placeholder="AIza..."
+                />
+              </div>
+            )}
+
+            {analysisForm.aiProvider === "openai" && (
+              <div className="form-field">
+                <label className="form-label">OpenAI API Key</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={analysisForm.openaiApiKey}
+                  onChange={(e) =>
+                    setAnalysisForm({ ...analysisForm, openaiApiKey: e.target.value })
+                  }
+                  placeholder="sk-..."
+                />
+              </div>
+            )}
+
+            <div className="form-grid-3">
+              <div className="form-field">
+                <label className="form-label">Score Mínimo Bureau</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="1000"
+                  className="form-input mono"
+                  value={analysisForm.hardRuleMinBureauScore}
+                  onChange={(e) =>
+                    setAnalysisForm({ ...analysisForm, hardRuleMinBureauScore: e.target.value })
+                  }
+                />
+              </div>
+              <div className="form-field">
+                <label className="form-label">Restrição Máx. (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50"
+                  className="form-input mono"
+                  value={analysisForm.hardRuleMaxRestrictionsValue}
+                  onChange={(e) =>
+                    setAnalysisForm({
+                      ...analysisForm,
+                      hardRuleMaxRestrictionsValue: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="form-field">
+                <label className="form-label">Diverg. Renda (%)</label>
+                <input
+                  type="number"
+                  min="5"
+                  max="100"
+                  className="form-input mono"
+                  value={analysisForm.hardRuleMaxIncomeDivergencePct}
+                  onChange={(e) =>
+                    setAnalysisForm({
+                      ...analysisForm,
+                      hardRuleMaxIncomeDivergencePct: e.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="alert alert-info text-xs">
+          <span>
+            <strong>Tabela FIPE Oficial:</strong> já funciona 100% em tempo real e sem necessidade de
+            chave paga dentro de qualquer relatório de pré-análise.
+          </span>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <button type="submit" className="btn btn-primary" disabled={savingAnalysis}>
+            <Save size={15} /> {savingAnalysis ? "Salvando..." : "Salvar Análise de Crédito Real"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

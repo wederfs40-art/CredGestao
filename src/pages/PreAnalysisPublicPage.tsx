@@ -82,6 +82,7 @@ export default function PreAnalysisPublicPage() {
     monthlyExpenses: "",
     statedPaymentCapacity: "",
     hasVehicle: false,
+    vehiclePlate: "",
     hasProperty: false,
     hasGoldOrOther: false,
     collateralDescription: "",
@@ -744,7 +745,20 @@ export default function PreAnalysisPublicPage() {
               </div>
 
               <div className="form-grid">
-                <div className="form-field full">
+                {form.hasVehicle && (
+                  <div className="form-field">
+                    <label className="form-label">Placa do veículo (opcional — validação FIPE)</label>
+                    <input
+                      className="form-input mono"
+                      value={form.vehiclePlate}
+                      onChange={(e) =>
+                        setField("vehiclePlate", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 7))
+                      }
+                      placeholder="Ex: ABC1D23"
+                    />
+                  </div>
+                )}
+                <div className={`form-field ${form.hasVehicle ? "" : "full"}`}>
                   <label className="form-label">Qual bem pretende oferecer como garantia?</label>
                   <input
                     className="form-input"

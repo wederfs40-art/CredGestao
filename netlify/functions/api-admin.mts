@@ -174,6 +174,21 @@ export default async (req: Request, _context: Context) => {
             defaultDailyInterestPct: 0.0333,
             webhookSecret: "credgestao-pix-hook",
           },
+          creditAnalysis: map.credit_analysis || {
+            bureauProvider: "simulacao",
+            asaasApiKey: "",
+            asaasSandbox: true,
+            assertivaClientId: "",
+            assertivaClientSecret: "",
+            infosimplesToken: "",
+            aiProvider: "gemini",
+            geminiApiKey: "",
+            openaiApiKey: "",
+            autoRunOnSubmit: false,
+            hardRuleMaxRestrictionsValue: 1500,
+            hardRuleMinBureauScore: 350,
+            hardRuleMaxIncomeDivergencePct: 25,
+          },
           webhookUrl: `${getSiteOrigin(req)}/api/whatsapp-webhook`,
           pixWebhookUrl: `${getSiteOrigin(req)}/api/pix-webhook`,
         });
@@ -212,6 +227,13 @@ export default async (req: Request, _context: Context) => {
           await db.sql`
             INSERT INTO app_settings (key, value, updated_at)
             VALUES ('pix', ${JSON.stringify(body.pix)}::jsonb, NOW())
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+          `;
+        }
+        if (body.creditAnalysis) {
+          await db.sql`
+            INSERT INTO app_settings (key, value, updated_at)
+            VALUES ('credit_analysis', ${JSON.stringify(body.creditAnalysis)}::jsonb, NOW())
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
           `;
         }

@@ -27,6 +27,7 @@ import {
 } from "../lib/api";
 import { downloadPreAnalysisReportPdf } from "../lib/pdf";
 import { ScoreGauge, VerdictBadge } from "../components/ScoreVisuals";
+import RealCreditAnalysisPanel from "../components/RealCreditAnalysisPanel";
 import { useAdmin } from "./AdminLayout";
 
 export default function AdminPreAnalysesPage() {
@@ -40,6 +41,7 @@ export default function AdminPreAnalysesPage() {
 
   const [selectedDetail, setSelectedDetail] = useState<any>(null);
   const [selectedDocs, setSelectedDocs] = useState<any[]>([]);
+  const [selectedChecks, setSelectedChecks] = useState<any[]>([]);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Create individual invite modal
@@ -89,6 +91,7 @@ export default function AdminPreAnalysesPage() {
       const pre = res.preAnalysis;
       setSelectedDetail(pre);
       setSelectedDocs(res.documents || []);
+      setSelectedChecks(res.checks || []);
       setApprovedAmount(String(pre.requested_amount || ""));
       setTermMonths(String(pre.desired_payoff_months || 6));
       setModality(pre.preferred_modality === "juros_mensais" ? "juros_mensais" : "amortizacao");
@@ -481,6 +484,32 @@ export default function AdminPreAnalysesPage() {
                 </div>
               </div>
             </div>
+
+            {/* Phase 1 Real Credit Analysis Panel (Bureau + AI Document OCR + Tabela FIPE) */}
+            <RealCreditAnalysisPanel
+              preAnalysis={selectedDetail}
+              documentsCount={selectedDocs.length}
+              checks={selectedChecks}
+              onToast={showToast}
+              onUpdated={(updatedPre, updatedChecks) => {
+                setSelectedDetail(updatedPre);
+                setSelectedChecks(updatedChecks);
+                setItems((prev) =>
+                  prev.map((row) =>
+                    row.id === updatedPre.id
+                      ? {
+                          ...row,
+                          preliminary_score: updatedPre.preliminary_score,
+                          suggested_limit: updatedPre.suggested_limit,
+                          verdict: updatedPre.verdict,
+                          bureau_status: updatedPre.bureau_status,
+                          bureau_score: updatedPre.bureau_score,
+                        }
+                      : row
+                  )
+                );
+              }}
+            />
 
             {/* Positives / Negatives / Risks */}
             <div className="grid-3">

@@ -111,7 +111,7 @@ export default async (req: Request, context: Context) => {
           monthly_income, other_income,
           existing_loans, existing_loans_monthly, existing_financing, existing_financing_monthly,
           monthly_expenses, stated_payment_capacity,
-          has_vehicle, has_property, has_gold_or_other, collateral_description, collateral_estimated_value, collateral_paid_off_and_owned,
+          has_vehicle, vehicle_plate, has_property, has_gold_or_other, collateral_description, collateral_estimated_value, collateral_paid_off_and_owned,
           requested_amount, loan_purpose, desired_holding_period, desired_payoff_months, desired_monthly_payment, preferred_modality,
           preliminary_score, suggested_limit, verdict, income_commitment_pct, estimated_payment_capacity, report_json, status
         ) VALUES (
@@ -122,7 +122,7 @@ export default async (req: Request, context: Context) => {
           ${toNum(body.monthlyIncome)}, ${toNum(body.otherIncome)},
           ${body.existingLoans || null}, ${toNum(body.existingLoansMonthly)}, ${body.existingFinancing || null}, ${toNum(body.existingFinancingMonthly)},
           ${toNum(body.monthlyExpenses)}, ${toNum(body.statedPaymentCapacity)},
-          ${Boolean(body.hasVehicle)}, ${Boolean(body.hasProperty)}, ${Boolean(body.hasGoldOrOther)},
+          ${Boolean(body.hasVehicle)}, ${body.vehiclePlate ? String(body.vehiclePlate).trim().toUpperCase() : null}, ${Boolean(body.hasProperty)}, ${Boolean(body.hasGoldOrOther)},
           ${body.collateralDescription || null}, ${toNum(body.collateralEstimatedValue)}, ${Boolean(body.collateralPaidOffAndOwned)},
           ${toNum(body.requestedAmount)}, ${body.loanPurpose || null}, ${body.desiredHoldingPeriod || null},
           ${Math.max(1, Math.round(toNum(body.desiredPayoffMonths) || 6))}, ${toNum(body.desiredMonthlyPayment)},
@@ -197,7 +197,18 @@ export default async (req: Request, context: Context) => {
         ORDER BY uploaded_at ASC
       `;
 
-      return json({ preAnalysis: item, documents });
+      let checks: Record<string, unknown>[] = [];
+      try {
+        checks = await db.sql<Record<string, unknown>>`
+          SELECT * FROM credit_checks
+          WHERE pre_analysis_id = ${id}
+          ORDER BY created_at DESC
+        `;
+      } catch {
+        // Table may not exist yet before migration runs
+      }
+
+      return json({ preAnalysis: item, documents, checks });
     }
 
     // POST /api/admin/pre-analyses/:id/decide
