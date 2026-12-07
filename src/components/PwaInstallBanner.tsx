@@ -39,7 +39,7 @@ export default function PwaInstallBanner({ compact = false }: { compact?: boolea
       style={{
         padding: compact ? "12px 14px" : "14px 18px",
         background: "var(--brand-soft)",
-        borderColor: "hsl(158, 38%, 78%)",
+        borderColor: "var(--brand-soft-border)",
       }}
     >
       <div className="flex-between flex-wrap">

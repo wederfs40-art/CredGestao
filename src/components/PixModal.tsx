@@ -41,7 +41,7 @@ export default function PixModal({
     QRCode.toDataURL(charge.pix_copy_paste, {
       width: 240,
       margin: 2,
-      color: { dark: "#0F3D2E", light: "#FFFFFF" },
+      color: { dark: "#4C0677", light: "#FFFFFF" },
     })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(""));

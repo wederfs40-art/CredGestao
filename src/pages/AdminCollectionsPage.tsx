@@ -291,7 +291,7 @@ export default function AdminCollectionsPage() {
                   <div
                     key={`${item.installmentId}-${item.ruleId}`}
                     className="card"
-                    style={{ background: "hsl(45, 16%, 98%)", padding: 16 }}
+                    style={{ background: "var(--bg-canvas)", padding: 16 }}
                   >
                     <div className="flex-between flex-wrap" style={{ marginBottom: 10 }}>
                       <div>

@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Copy,
   ExternalLink,
   MessageCircle,
   RefreshCw,
+  Sparkles,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import { apiFetch, buildWhatsAppUrl, formatBRL, formatDateBR } from "../lib/api";
 import { InstallmentStatusBadge, VerdictBadge } from "../components/ScoreVisuals";
@@ -91,21 +95,36 @@ export default function AdminDashboardPage() {
       {/* KPIs */}
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card">
-          <div className="kpi-label">Saldo a Receber</div>
+          <div className="kpi-top">
+            <div className="kpi-label">Saldo a Receber</div>
+            <div className="kpi-icon purple">
+              <Wallet size={18} />
+            </div>
+          </div>
           <div className="kpi-value mono">{formatBRL(kpis.totalReceivable)}</div>
           <div className="kpi-meta">
             {kpis.activeContracts} contrato(s) ativo(s) • {kpis.closedContracts} quitado(s)
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Recebido no Mês</div>
+          <div className="kpi-top">
+            <div className="kpi-label">Recebido no Mês</div>
+            <div className="kpi-icon mint">
+              <TrendingUp size={18} />
+            </div>
+          </div>
           <div className="kpi-value mono" style={{ color: "var(--success-text)" }}>
             {formatBRL(kpis.receivedThisMonth)}
           </div>
           <div className="kpi-meta">{kpis.paymentsThisMonth} pagamento(s) confirmado(s)</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Em Atraso (Inadimplência)</div>
+          <div className="kpi-top">
+            <div className="kpi-label">Em Atraso</div>
+            <div className={`kpi-icon ${kpis.totalOverdue > 0 ? "danger" : "neutral"}`}>
+              <AlertTriangle size={18} />
+            </div>
+          </div>
           <div
             className="kpi-value mono"
             style={{ color: kpis.totalOverdue > 0 ? "var(--danger-text)" : "var(--ink-primary)" }}
@@ -118,7 +137,12 @@ export default function AdminDashboardPage() {
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Pré-Análises & Score Médio</div>
+          <div className="kpi-top">
+            <div className="kpi-label">Pré-Análises & Score</div>
+            <div className="kpi-icon purple">
+              <Sparkles size={18} />
+            </div>
+          </div>
           <div className="kpi-value mono">
             {kpis.pendingPreAnalyses} nova(s)
           </div>

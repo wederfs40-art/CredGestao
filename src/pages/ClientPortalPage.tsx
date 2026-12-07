@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   Calendar,
+  CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
   FileText,
   KeyRound,
   Lock,
@@ -54,6 +57,9 @@ export default function ClientPortalPage() {
   // Signature modal state
   const [signingContract, setSigningContract] = useState<any>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [hideValues, setHideValues] = useState(false);
+
+  const displayBRL = (value: number) => (hideValues ? "R$ ••••••" : formatBRL(value));
 
   function showToast(msg: string) {
     setToast(msg);
@@ -160,6 +166,9 @@ export default function ClientPortalPage() {
         <div className="auth-card" style={{ textAlign: "center" }}>
           <h1 style={{ fontSize: 20, margin: "0 0 8px" }}>Link não encontrado</h1>
           <p className="text-secondary">{infoError}</p>
+          <Link to="/" className="btn btn-primary btn-sm" style={{ marginTop: 12 }}>
+            Voltar ao início
+          </Link>
         </div>
       </div>
     );
@@ -167,77 +176,134 @@ export default function ClientPortalPage() {
 
   if (!portalData) {
     return (
-      <div className="auth-shell">
-        <div className="auth-card">
-          <div className="flex-row" style={{ marginBottom: 20 }}>
-            <div className="brand-mark">CG</div>
+      <div className="auth-split">
+        <div className="auth-brand-panel">
+          <Link to="/" className="flex-row">
+            <div className="brand-mark inverse">CG</div>
             <div>
-              <div className="fw-700" style={{ fontSize: 16 }}>
-                {info?.companyName || "Área Exclusiva do Cliente"}
+              <div className="fw-700" style={{ fontSize: 18, letterSpacing: "-0.03em" }}>
+                {info?.companyName || "CredGestão"}
               </div>
-              <div className="text-xs text-muted">Acesso individual e protegido</div>
+              <div style={{ fontSize: 12, opacity: 0.78 }}>Área Exclusiva do Cliente</div>
+            </div>
+          </Link>
+
+          <div style={{ maxWidth: 420 }}>
+            <h2
+              style={{
+                margin: "0 0 14px",
+                fontSize: 36,
+                fontWeight: 800,
+                letterSpacing: "-0.04em",
+                lineHeight: 1.08,
+              }}
+            >
+              Seus contratos e pagamentos em um só lugar.
+            </h2>
+            <p style={{ margin: 0, fontSize: 15.5, color: "rgba(255,255,255,0.84)" }}>
+              Acesse seu link pessoal protegido por CPF e PIN de 6 dígitos para acompanhar parcelas,
+              assinar digitalmente e pagar com PIX na hora.
+            </p>
+
+            <div className="auth-highlight-list">
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                PIX Copia e Cola com valor atualizado
+              </div>
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                Contrato digital com certificado SHA-256
+              </div>
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                Recibos PDF sempre disponíveis
+              </div>
             </div>
           </div>
 
-          <h1 style={{ margin: "0 0 6px", fontSize: 21, fontWeight: 800 }}>
-            {info?.firstName ? `Olá, ${info.firstName}` : "Acesse seus contratos"}
-          </h1>
-          <p className="text-sm text-secondary" style={{ margin: "0 0 20px" }}>
-            Confirme seu CPF e o código PIN de 6 dígitos enviado pelo gestor para acompanhar seus
-            contratos, assinar digitalmente, pagar via PIX e baixar recibos.
-          </p>
+          <div style={{ fontSize: 12.5, opacity: 0.72 }}>
+            Ambiente individual criptografado
+          </div>
+        </div>
 
-          {loginError && (
-            <div className="alert alert-danger" style={{ marginBottom: 14 }}>
-              {loginError}
+        <div className="auth-form-panel">
+          <div className="auth-card">
+            <div className="flex-row" style={{ marginBottom: 22 }}>
+              <div className="brand-mark">CG</div>
+              <div>
+                <div className="fw-700" style={{ fontSize: 16 }}>
+                  {info?.companyName || "Área Exclusiva do Cliente"}
+                </div>
+                <div className="text-xs text-muted">Acesso individual e protegido</div>
+              </div>
             </div>
-          )}
 
-          <form className="stack-md" onSubmit={handleLogin}>
-            <div className="form-field">
-              <label className="form-label">Seu CPF</label>
-              <input
-                className="form-input mono"
-                value={cpf}
-                onChange={(e) => setCpf(maskCpf(e.target.value))}
-                placeholder="000.000.000-00"
-                required
-              />
-            </div>
-            <div className="form-field">
-              <label className="form-label">Código PIN (6 dígitos)</label>
-              <input
-                className="form-input mono"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="••••••"
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={loggingIn}>
-              <Lock size={15} /> {loggingIn ? "Verificando..." : "Entrar na Área do Cliente"}
-            </button>
-          </form>
+            <h1 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 800, letterSpacing: "-0.03em" }}>
+              {info?.firstName ? `Olá, ${info.firstName}` : "Acesse seus contratos"}
+            </h1>
+            <p className="text-sm text-secondary" style={{ margin: "0 0 22px" }}>
+              Confirme seu CPF e o código PIN de 6 dígitos enviado pelo gestor para acompanhar seus
+              contratos, assinar digitalmente, pagar via PIX e baixar recibos.
+            </p>
 
-          {info?.ownerPhone && (
-            <div style={{ marginTop: 18, textAlign: "center" }}>
-              <a
-                href={buildWhatsAppUrl(
-                  info.ownerPhone,
-                  "Olá! Preciso de ajuda com meu código PIN de acesso à área do cliente."
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-muted"
-                style={{ textDecoration: "underline" }}
-              >
-                Esqueceu seu código PIN? Fale com o gestor no WhatsApp
-              </a>
-            </div>
-          )}
+            {loginError && (
+              <div className="alert alert-danger" style={{ marginBottom: 14 }}>
+                {loginError}
+              </div>
+            )}
+
+            <form className="stack-md" onSubmit={handleLogin}>
+              <div className="form-field">
+                <label className="form-label">Seu CPF</label>
+                <input
+                  className="form-input mono"
+                  value={cpf}
+                  onChange={(e) => setCpf(maskCpf(e.target.value))}
+                  placeholder="000.000.000-00"
+                  required
+                />
+              </div>
+              <div className="form-field">
+                <label className="form-label">Código PIN (6 dígitos)</label>
+                <input
+                  className="form-input mono"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="••••••"
+                  required
+                />
+              </div>
+              <button type="submit" className="btn btn-primary btn-lg" disabled={loggingIn} style={{ width: "100%" }}>
+                <Lock size={15} /> {loggingIn ? "Verificando..." : "Entrar na Área do Cliente"}
+              </button>
+            </form>
+
+            {info?.ownerPhone && (
+              <div style={{ marginTop: 18, textAlign: "center" }}>
+                <a
+                  href={buildWhatsAppUrl(
+                    info.ownerPhone,
+                    "Olá! Preciso de ajuda com meu código PIN de acesso à área do cliente."
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs fw-600"
+                  style={{ color: "var(--brand-primary)" }}
+                >
+                  Esqueceu seu código PIN? Fale com o gestor no WhatsApp →
+                </a>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -258,21 +324,37 @@ export default function ClientPortalPage() {
         {/* PWA Install Banner */}
         <PwaInstallBanner compact />
 
-        {/* Header */}
-        <div className="card">
-          <div className="flex-between flex-wrap">
+        {/* Nubank-style Purple Hero Balance Card */}
+        <div className="portal-hero stack-md">
+          <div className="flex-between flex-wrap" style={{ position: "relative", zIndex: 1 }}>
             <div className="flex-row">
-              <div className="brand-mark">CG</div>
+              <div className="brand-mark inverse">CG</div>
               <div>
-                <div className="text-xs text-muted">{company.companyName}</div>
-                <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+                <div style={{ fontSize: 12, opacity: 0.8 }}>{company.companyName}</div>
+                <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em" }}>
                   Olá, {client.full_name}
                 </h1>
-                <div className="text-xs text-muted mono">CPF: {client.cpf}</div>
+                <div className="mono" style={{ fontSize: 12, opacity: 0.78 }}>
+                  CPF: {client.cpf}
+                </div>
               </div>
             </div>
+
             <div className="flex-row flex-wrap">
-              <button className="btn btn-secondary btn-sm" onClick={loadPortalData} disabled={loadingData}>
+              <button
+                type="button"
+                className="portal-eye-btn"
+                onClick={() => setHideValues((v) => !v)}
+                aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"}
+                title={hideValues ? "Mostrar valores" : "Ocultar valores"}
+              >
+                {hideValues ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+              <button
+                className="portal-hero-btn"
+                onClick={loadPortalData}
+                disabled={loadingData}
+              >
                 <RefreshCw size={14} /> Atualizar
               </button>
               {company.ownerPhone && (
@@ -283,31 +365,68 @@ export default function ClientPortalPage() {
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn btn-whatsapp btn-sm"
+                  className="btn btn-mint btn-sm"
                 >
-                  <MessageCircle size={14} /> Falar no WhatsApp
+                  <MessageCircle size={14} /> WhatsApp
                 </a>
               )}
-              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
+              <button className="portal-hero-btn" onClick={handleLogout}>
                 <LogOut size={14} /> Sair
               </button>
             </div>
           </div>
+
+          <div
+            className="flex-between flex-wrap"
+            style={{
+              paddingTop: 18,
+              borderTop: "1px solid rgba(255, 255, 255, 0.16)",
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 12, opacity: 0.8, fontWeight: 600, letterSpacing: "0.05em" }}>
+                SALDO DEVEDOR ATUALIZADO
+              </div>
+              <div className="mono" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-0.035em", marginTop: 4 }}>
+                {displayBRL(summary.totalBalanceDue)}
+              </div>
+              <div style={{ fontSize: 13, opacity: 0.84, marginTop: 4 }}>
+                {summary.activeContractsCount} contrato(s) ativo(s) • {summary.closedContractsCount} encerrado(s)
+              </div>
+            </div>
+
+            {summary.nextDueInstallment && (
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.14)",
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  borderRadius: 18,
+                  padding: "14px 20px",
+                  minWidth: 220,
+                }}
+              >
+                <div style={{ fontSize: 11, opacity: 0.82, fontWeight: 700, letterSpacing: "0.05em" }}>
+                  PRÓXIMO VENCIMENTO
+                </div>
+                <div className="mono" style={{ fontSize: 19, fontWeight: 800, marginTop: 3 }}>
+                  {formatDateBR(summary.nextDueInstallment.due_date_str)}
+                </div>
+                <div className="mono" style={{ fontSize: 13, color: "#6ef7c6", fontWeight: 700, marginTop: 2 }}>
+                  {displayBRL(summary.nextDueInstallment.updated_total_due)} ({summary.nextDueInstallment.contract_code})
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* KPIs */}
-        <div className="kpi-grid" style={{ marginBottom: 0 }}>
-          <div className="kpi-card">
-            <div className="kpi-label">Saldo Devedor Atualizado</div>
-            <div className="kpi-value mono">{formatBRL(summary.totalBalanceDue)}</div>
-            <div className="kpi-meta">
-              {summary.activeContractsCount} contrato(s) ativo(s) • {summary.closedContractsCount} encerrado(s)
-            </div>
-          </div>
+        {/* Summary KPIs */}
+        <div className="grid-3" style={{ marginBottom: 0 }}>
           <div className="kpi-card">
             <div className="kpi-label">Valor Original Contratado</div>
-            <div className="kpi-value mono">{formatBRL(summary.totalOriginal)}</div>
-            <div className="kpi-meta">Total já pago: {formatBRL(summary.totalPaidAll)}</div>
+            <div className="kpi-value mono">{displayBRL(summary.totalOriginal)}</div>
+            <div className="kpi-meta">Total já pago: {displayBRL(summary.totalPaidAll)}</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-label">Situação das Parcelas</div>
@@ -317,7 +436,7 @@ export default function ClientPortalPage() {
               <span
                 style={{
                   color: summary.overdueInstallmentsCount > 0 ? "var(--danger-text)" : "inherit",
-                  fontWeight: 600,
+                  fontWeight: 700,
                 }}
               >
                 {summary.overdueInstallmentsCount} atrasada(s)
@@ -325,13 +444,13 @@ export default function ClientPortalPage() {
             </div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-label">Próximo Vencimento</div>
-            <div className="kpi-value mono" style={{ fontSize: 20 }}>
-              {summary.nextDueInstallment ? formatDateBR(summary.nextDueInstallment.due_date_str) : "Tudo quitado"}
+            <div className="kpi-label">Status da Conta</div>
+            <div className="kpi-value" style={{ fontSize: 22, color: summary.overdueInstallmentsCount > 0 ? "var(--danger-text)" : "var(--success-text)" }}>
+              {summary.overdueInstallmentsCount > 0 ? "Atenção ao atraso" : "Tudo em dia"}
             </div>
             <div className="kpi-meta">
               {summary.nextDueInstallment
-                ? `${formatBRL(summary.nextDueInstallment.updated_total_due)} (${summary.nextDueInstallment.contract_code})`
+                ? `Próxima parcela em ${formatDateBR(summary.nextDueInstallment.due_date_str)}`
                 : "Sem parcelas em aberto"}
             </div>
           </div>

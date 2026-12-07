@@ -2,8 +2,10 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BellRing,
+  CheckCircle2,
   ClipboardCheck,
   ExternalLink,
+  Home,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -112,61 +114,121 @@ export default function AdminLayout() {
 
   if (!authenticated) {
     return (
-      <div className="auth-shell">
-        <div className="auth-card">
-          <div className="flex-row" style={{ marginBottom: 22 }}>
-            <div className="brand-mark">CG</div>
+      <div className="auth-split">
+        <div className="auth-brand-panel">
+          <Link to="/" className="flex-row">
+            <div className="brand-mark inverse">CG</div>
             <div>
-              <div className="fw-700" style={{ fontSize: 16 }}>
+              <div className="fw-700" style={{ fontSize: 18, letterSpacing: "-0.03em" }}>
                 CredGestão
               </div>
-              <div className="text-xs text-muted">Plataforma de Gestão de Crédito Pessoal</div>
+              <div style={{ fontSize: 12, opacity: 0.78 }}>Gestão de Crédito Pessoal</div>
+            </div>
+          </Link>
+
+          <div style={{ maxWidth: 440 }}>
+            <h2
+              style={{
+                margin: "0 0 14px",
+                fontSize: 38,
+                fontWeight: 800,
+                letterSpacing: "-0.04em",
+                lineHeight: 1.08,
+              }}
+            >
+              Controle total da sua carteira de crédito.
+            </h2>
+            <p style={{ margin: 0, fontSize: 15.5, color: "rgba(255,255,255,0.84)" }}>
+              Analise propostas com score automático, emita contratos com assinatura SHA-256 e
+              automatize cobranças via WhatsApp e PIX.
+            </p>
+
+            <div className="auth-highlight-list">
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                Score interno 0 a 1.000 com limite sugerido
+              </div>
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                Régua de cobrança WhatsApp em 6 etapas
+              </div>
+              <div className="auth-highlight-item">
+                <span className="auth-highlight-dot">
+                  <CheckCircle2 size={15} />
+                </span>
+                PIX Copia e Cola com baixa automática
+              </div>
             </div>
           </div>
 
-          <h1 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 800 }}>
-            Painel Administrativo
-          </h1>
-          <p className="text-sm text-secondary" style={{ margin: "0 0 20px" }}>
-            Digite sua senha de gestor para acessar pré-análises, clientes, score, contratos e
-            régua de cobrança.
-          </p>
-
-          {loginError && (
-            <div className="alert alert-danger" style={{ marginBottom: 14 }}>
-              {loginError}
-            </div>
-          )}
-
-          <form className="stack-md" onSubmit={handleLogin}>
-            <div className="form-field">
-              <label className="form-label">Senha do Gestor</label>
-              <input
-                type="password"
-                className="form-input"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Digite sua senha"
-                autoFocus
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={loggingIn}>
-              <Lock size={15} /> {loggingIn ? "Entrando..." : "Entrar no Painel"}
-            </button>
-          </form>
-
-          <div className="alert alert-info" style={{ marginTop: 18 }}>
-            <span className="text-xs">
-              <strong>Primeiro acesso:</strong> a senha inicial é <code className="mono">admin123</code>.
-              Você pode alterá-la em <em>Configurações</em> após entrar.
-            </span>
+          <div style={{ fontSize: 12.5, opacity: 0.72 }}>
+            CredGestão • Plataforma segura com criptografia de sessão
           </div>
+        </div>
 
-          <div style={{ marginTop: 16, textAlign: "center" }}>
-            <Link to="/pre-analise" className="text-xs text-muted" style={{ textDecoration: "underline" }}>
-              Abrir Formulário Público de Pré-Análise →
-            </Link>
+        <div className="auth-form-panel">
+          <div className="auth-card">
+            <div className="flex-row" style={{ marginBottom: 24 }}>
+              <div className="brand-mark">CG</div>
+              <div>
+                <div className="fw-700" style={{ fontSize: 16 }}>
+                  CredGestão
+                </div>
+                <div className="text-xs text-muted">Acesso exclusivo do gestor</div>
+              </div>
+            </div>
+
+            <h1 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 800, letterSpacing: "-0.03em" }}>
+              Painel Administrativo
+            </h1>
+            <p className="text-sm text-secondary" style={{ margin: "0 0 22px" }}>
+              Digite sua senha de gestor para acessar pré-análises, clientes, score, contratos e
+              régua de cobrança.
+            </p>
+
+            {loginError && (
+              <div className="alert alert-danger" style={{ marginBottom: 14 }}>
+                {loginError}
+              </div>
+            )}
+
+            <form className="stack-md" onSubmit={handleLogin}>
+              <div className="form-field">
+                <label className="form-label">Senha do Gestor</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Digite sua senha"
+                  autoFocus
+                  required
+                />
+              </div>
+              <button type="submit" className="btn btn-primary btn-lg" disabled={loggingIn} style={{ width: "100%" }}>
+                <Lock size={15} /> {loggingIn ? "Entrando..." : "Entrar no Painel"}
+              </button>
+            </form>
+
+            <div className="alert alert-info" style={{ marginTop: 18 }}>
+              <span className="text-xs">
+                <strong>Primeiro acesso:</strong> a senha inicial é <code className="mono">admin123</code>.
+                Você pode alterá-la em <em>Configurações</em> após entrar.
+              </span>
+            </div>
+
+            <div className="flex-between" style={{ marginTop: 18 }}>
+              <Link to="/" className="text-xs text-muted" style={{ fontWeight: 600 }}>
+                ← Voltar ao início
+              </Link>
+              <Link to="/pre-analise" className="text-xs fw-600" style={{ color: "var(--brand-primary)" }}>
+                Formulário de Pré-Análise →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -220,6 +282,9 @@ export default function AdminLayout() {
           </nav>
 
           <div className="sidebar-footer">
+            <Link to="/" className="nav-link" style={{ fontSize: 13 }}>
+              <Home size={16} /> Ver Site Inicial
+            </Link>
             <a
               href="/pre-analise"
               target="_blank"

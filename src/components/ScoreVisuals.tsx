@@ -2,11 +2,11 @@ import React from "react";
 import { formatDateBR } from "../lib/api";
 
 export function getScoreColor(score: number): string {
-  if (score >= 800) return "hsl(148, 72%, 28%)";
-  if (score >= 650) return "hsl(158, 56%, 36%)";
-  if (score >= 500) return "hsl(36, 88%, 40%)";
-  if (score >= 350) return "hsl(18, 82%, 44%)";
-  return "hsl(0, 74%, 44%)";
+  if (score >= 800) return "#00B67A";
+  if (score >= 650) return "#820AD1";
+  if (score >= 500) return "#D97706";
+  if (score >= 350) return "#EA580C";
+  return "#DC2626";
 }
 
 export function ClassificationBadge({ classification }: { classification: string }) {
@@ -159,9 +159,9 @@ export function ScoreEvolutionChart({
           );
         })}
 
-        {areaPath && <path d={areaPath} fill="rgba(19, 78, 58, 0.08)" />}
+        {areaPath && <path d={areaPath} fill="rgba(130, 10, 209, 0.09)" />}
         {points.length > 1 && (
-          <path d={linePath} fill="none" stroke="hsl(160, 61%, 22%)" strokeWidth="2.5" strokeLinecap="round" />
+          <path d={linePath} fill="none" stroke="#820AD1" strokeWidth="2.6" strokeLinecap="round" />
         )}
 
         {points.map((p, idx) => (

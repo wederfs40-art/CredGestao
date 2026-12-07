@@ -37,7 +37,7 @@ export default function SignaturePadModal({
       if (ctx) {
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "#0F3D2E";
+        ctx.strokeStyle = "#2A0845";
         ctx.lineWidth = 2.4;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";

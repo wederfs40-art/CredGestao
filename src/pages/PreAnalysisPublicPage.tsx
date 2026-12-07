@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Camera,
   CheckCircle2,
@@ -39,6 +39,12 @@ const STEPS = [
 
 export default function PreAnalysisPublicPage() {
   const { token } = useParams<{ token?: string }>();
+  const [searchParams] = useSearchParams();
+  const initialAmountParam = searchParams.get("amount") || "";
+  const initialMonthsParam = searchParams.get("months") || "6";
+  const initialModalityParam =
+    searchParams.get("modality") === "juros_mensais" ? "juros_mensais" : "amortizacao";
+
   const [companyName, setCompanyName] = useState("CredGestão Crédito Pessoal");
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -81,12 +87,12 @@ export default function PreAnalysisPublicPage() {
     collateralDescription: "",
     collateralEstimatedValue: "0",
     collateralPaidOffAndOwned: false,
-    requestedAmount: "",
+    requestedAmount: initialAmountParam,
     loanPurpose: "",
-    desiredHoldingPeriod: "",
-    desiredPayoffMonths: "6",
+    desiredHoldingPeriod: initialAmountParam ? `${initialMonthsParam} meses` : "",
+    desiredPayoffMonths: initialMonthsParam,
     desiredMonthlyPayment: "",
-    preferredModality: "amortizacao",
+    preferredModality: initialModalityParam,
   });
 
   useEffect(() => {
@@ -358,28 +364,38 @@ export default function PreAnalysisPublicPage() {
   return (
     <div className="public-shell">
       <div className="public-container">
-        <header style={{ marginBottom: 22, textAlign: "center" }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              marginBottom: 10,
-            }}
-          >
+        <div className="flex-between" style={{ marginBottom: 20 }}>
+          <Link to="/" className="flex-row">
             <div className="brand-mark">CG</div>
-            <div style={{ textAlign: "left" }}>
-              <div style={{ fontWeight: 800, fontSize: 16 }}>{companyName}</div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.025em" }}>{companyName}</div>
               <div className="text-xs text-muted">Pré-Análise Digital de Crédito com KYC</div>
             </div>
-          </div>
-          <h1 className="page-title" style={{ fontSize: 26 }}>
+          </Link>
+          <Link to="/" className="btn btn-ghost btn-sm">
+            ← Voltar ao início
+          </Link>
+        </div>
+
+        <header style={{ marginBottom: 24 }}>
+          <h1 className="page-title" style={{ fontSize: "clamp(24px, 3vw, 32px)" }}>
             Simulação e Pré-Análise de Empréstimo
           </h1>
           <p className="page-subtitle">
             Simule suas condições e preencha a ficha abaixo. Seus dados são criptografados e usados
             apenas para avaliação do seu crédito.
           </p>
+          <div style={{ marginTop: 16 }}>
+            <div className="flex-between text-xs text-muted" style={{ marginBottom: 6 }}>
+              <span className="fw-700" style={{ color: "var(--brand-primary)" }}>
+                Etapa {step} de {STEPS.length} — {STEPS[step - 1]?.label}
+              </span>
+              <span className="mono fw-600">{Math.round((step / STEPS.length) * 100)}%</span>
+            </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${(step / STEPS.length) * 100}%` }} />
+            </div>
+          </div>
         </header>
 
         {/* Interactive Loan Simulator on Step 1 */}

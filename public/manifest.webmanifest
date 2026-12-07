@@ -4,8 +4,8 @@
   "description": "Plataforma de gestão de crédito pessoal, área exclusiva do cliente, PIX automático e pré-análise.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F7F5",
-  "theme_color": "#0F3D2E",
+  "background_color": "#F5F5F7",
+  "theme_color": "#820AD1",
   "orientation": "portrait-primary",
   "lang": "pt-BR",
   "icons": [

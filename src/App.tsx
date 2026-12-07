@@ -9,11 +9,15 @@ import AdminCollectionsPage from "./pages/AdminCollectionsPage";
 import AdminSettingsPage from "./pages/AdminSettingsPage";
 import PreAnalysisPublicPage from "./pages/PreAnalysisPublicPage";
 import ClientPortalPage from "./pages/ClientPortalPage";
+import HomePage from "./pages/HomePage";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Modern Fintech Home & Simulator */}
+        <Route path="/" element={<HomePage />} />
+
         {/* Public & Individual Pre-Analysis Form */}
         <Route path="/pre-analise" element={<PreAnalysisPublicPage />} />
         <Route path="/pre-analise/:token" element={<PreAnalysisPublicPage />} />
@@ -31,9 +35,8 @@ export default function App() {
           <Route path="configuracoes" element={<AdminSettingsPage />} />
         </Route>
 
-        {/* Default route */}
-        <Route path="/" element={<Navigate to="/admin" replace />} />
-        <Route path="*" element={<Navigate to="/admin" replace />} />
+        {/* Fallback route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
