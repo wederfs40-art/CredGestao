@@ -14,7 +14,7 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
 - [4. Como Rodar Localmente (Windows / Mac / Linux)](#4-como-rodar-localmente-windows--mac--linux)
 - [5. Rotas e Credenciais de Demonstração](#5-rotas-e-credenciais-de-demonstração)
 - [6. Estrutura do Projeto](#6-estrutura-do-projeto)
-- [7. Banco de Dados e Migrações (6)](#7-banco-de-dados-e-migrações-6)
+- [7. Banco de Dados, Scripts `.sql` e Backups](#7-banco-de-dados-scripts-sql-e-backups)
 - [8. Mapa Completo de APIs](#8-mapa-completo-de-apis)
 - [9. Integrações Reais (WhatsApp, PIX, Bureau, IA e FIPE)](#9-integrações-reais-whatsapp-pix-bureau-ia-e-fipe)
 - [10. Conformidade Contratual, LGPD e Entrega ao Cliente](#10-conformidade-contratual-lgpd-e-entrega-ao-cliente)
@@ -142,11 +142,15 @@ npm run build
 
 ```text
 CredGestao/
+├── database/                           # Estrutura SQL consolidada pronta para VPS/Docker/pgAdmin + guia de backup
+│   ├── README.md                       # Guia completo de tabelas, implantação PostgreSQL e pg_dump/restore
+│   ├── schema_completo_producao.sql    # 13 tabelas + 12 índices + configurações + régua 6 etapas (produção limpa)
+│   └── seed_demonstracao.sql           # Dados fictícios opcionais para testes/demonstração comercial
 ├── docs/
 │   ├── ARQUITETURA_E_RETOMADA.md       # Especificação técnica, White-Label, 5 layouts e roteiro de retomada
 │   └── HISTORICO_CONVERSA.md           # Registro cronológico completo de todas as decisões e diálogos do projeto
 ├── netlify/
-│   ├── database/migrations/            # Migrações SQL PostgreSQL (nunca editar aplicadas!)
+│   ├── database/migrations/            # 6 migrações SQL PostgreSQL incrementais (nunca editar aplicadas!)
 │   │   ├── 20261207120000_initial_schema.sql
 │   │   ├── 20261207120500_seed_defaults.sql
 │   │   ├── 20261207140000_fintech_upgrades.sql
@@ -186,16 +190,22 @@ CredGestao/
 
 ---
 
-## 7. Banco de Dados e Migrações (6)
+## 7. Banco de Dados, Scripts `.sql` e Backups
 
-> **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo em `netlify/database/migrations/` com timestamp maior que `20261207180000`.
+O repositório mantém **duas formas complementares e 100% sincronizadas** da estrutura PostgreSQL (13 tabelas + 12 índices):
 
-1. `20261207120000_initial_schema.sql` — Tabelas base (`app_settings`, `pre_analysis_invites`, `pre_analyses`, `clients`, `score_history`, `contracts`, `installments`, `payments`, `documents`, `collection_rules`, `collection_logs`).
-2. `20261207120500_seed_defaults.sql` — Configurações iniciais, régua de 6 etapas e carteira de demonstração.
-3. `20261207140000_fintech_upgrades.sql` — Assinatura digital SHA-256, multa/juros moratórios, CEP/KYC e tabela `pix_charges`.
-4. `20261207160000_real_credit_analysis.sql` — Colunas de Bureau, IA Documental, FIPE, `composite_score` e tabela de auditoria `credit_checks`.
-5. `20261207170000_contract_compliance.sql` — Colunas de auditoria de consentimento LGPD (`lgpd_accepted`, `lgpd_accepted_at`, `lgpd_ip`).
-6. `20261207180000_white_label_master.sql` — Chaves `branding` (White-Label, layout, tema, cores, Dark Mode e status de licença) e `master_auth` em `app_settings`.
+1. **Migrações incrementais oficiais (`netlify/database/migrations/`):** usadas pelo ambiente Netlify/local (`npx netlify database migrations apply`).
+   > **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo com timestamp maior que `20261207180000`.
+   - `20261207120000_initial_schema.sql` — Tabelas base (`app_settings`, `pre_analysis_invites`, `pre_analyses`, `clients`, `score_history`, `contracts`, `installments`, `payments`, `documents`, `collection_rules`, `collection_logs`).
+   - `20261207120500_seed_defaults.sql` — Configurações iniciais, régua de 6 etapas e carteira de demonstração.
+   - `20261207140000_fintech_upgrades.sql` — Assinatura digital SHA-256, multa/juros moratórios, CEP/KYC e tabela `pix_charges`.
+   - `20261207160000_real_credit_analysis.sql` — Colunas de Bureau, IA Documental, FIPE, `composite_score` e tabela de auditoria `credit_checks`.
+   - `20261207170000_contract_compliance.sql` — Colunas de auditoria de consentimento LGPD (`lgpd_accepted`, `lgpd_accepted_at`, `lgpd_ip`).
+   - `20261207180000_white_label_master.sql` — Chaves `branding` (White-Label, layout, tema, cores, Dark Mode e status de licença) e `master_auth` em `app_settings`.
+2. **Esquema consolidado pronto para VPS / Docker / pgAdmin (`database/`):**
+   - [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) — **1 único arquivo `.sql` validado em PostgreSQL** contendo todas as 13 tabelas, 12 índices, configurações padrão e régua de 6 etapas (produção limpa, sem dados demo).
+   - [`database/seed_demonstracao.sql`](./database/seed_demonstracao.sql) — dados fictícios opcionais para testes e apresentação comercial.
+   - [`database/README.md`](./database/README.md) — guia completo de implantação SQL e comandos de backup/restauração (`pg_dump` / `psql` + Backup `.json` em `/admin/configuracoes`).
 
 ---
 

@@ -139,9 +139,17 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 
 ---
 
-## 7. Roadmap Próximas Fases
+## 7. Banco de Dados (`.sql`), Backups e Roadmap
 
-- [ ] **Empacotamento Docker para VPS Hostinger KVM 2:** adaptador Node/Express/Fastify + driver `pg` + storage volume/MinIO + `docker-compose.yml` com PostgreSQL e Evolution API.
+### Arquivos SQL no Repositório
+- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (6 arquivos `.sql`, aplicados via `npx netlify database migrations apply`).
+- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (13 tabelas + 12 índices + configurações + régua de 6 etapas, validado em PostgreSQL real sem dados fictícios).
+- **Dados demo opcionais:** [`database/seed_demonstracao.sql`](../database/seed_demonstracao.sql).
+- **Guia de Backup e Restauração:** [`database/README.md`](../database/README.md) (inclui `pg_dump` / `psql` e Backup `.json` via `/admin/configuracoes`).
+
+### Roadmap Próximas Fases
+
+- [ ] **Empacotamento Docker para VPS Hostinger KVM 2:** adaptador Node/Express/Fastify + driver `pg` + storage volume/MinIO + `docker-compose.yml` com PostgreSQL (já usando `database/schema_completo_producao.sql`) e Evolution API.
 - [ ] **Fase 2 Análise Real:** Open Finance via Pluggy ou Belvo para leitura direta de extrato bancário autorizado pelo cliente.
 - [ ] **Fase 3 Análise Real:** Biometria / Face Match automático (selfie KYC vs. RG/CNH via AWS Rekognition / Caf / Datavalid).
 - [ ] **Relatórios Financeiros:** fluxo de caixa mensal, DRE de juros recebidos vs. capital girado e exportação Excel/CSV.
@@ -150,4 +158,5 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 ---
 
 > **Histórico Completo do Projeto:** consulte [`docs/HISTORICO_CONVERSA.md`](./HISTORICO_CONVERSA.md).  
+> **Estrutura SQL & Backups:** consulte [`database/README.md`](../database/README.md).  
 > **Todos os direitos reservados • Desenvolvido por: Weder F. da Silva**

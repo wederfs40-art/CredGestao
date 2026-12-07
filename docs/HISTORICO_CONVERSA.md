@@ -130,7 +130,20 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
     5. `app_modern` — *Super-App Flutuante* (Navbar pill flutuante + Sidebar flutuante em card no `/admin`).
   - **Componente oficial de créditos `src/components/DeveloperCredits.tsx`** integrado na Home, Pré-Análise, Portal do Cliente, Painel Admin (login e rodapé interno), Painel Master e tela de licença suspensa;
   - **Atualização completa** de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e criação deste `docs/HISTORICO_CONVERSA.md`;
-  - Validação completa de TypeScript (frontend + backend) e build de produção + commit e push na branch `main`.
+  - Validação completa de TypeScript (frontend + backend) e build de produção + commit e push na branch `main` (`163ea37`).
+
+---
+
+### Fase 10 — Aprovação Final, Pasta Consolidada `database/` (`.sql`) e Política de Backups
+
+- **Feedback e pedido final do usuário:** Weder aprovou o resultado dos 5 layouts e do Painel Master (*"ficou top..."*), pediu para atualizar a documentação e o histórico até o final, commitar tudo no GitHub e confirmou a necessidade de ter toda a estrutura do banco de dados organizada em arquivos `.sql` e pronta para backup/restauração.
+- **Entregas realizadas:**
+  - Criação da pasta dedicada **`database/`** na raiz do projeto (em complemento às 6 migrações incrementais oficiais em `netlify/database/migrations/`):
+    - `database/schema_completo_producao.sql` — script SQL único e idempotente contendo **todas as 13 tabelas, 12 índices, configurações padrão e régua de 6 etapas** (produção limpa, pronto para VPS Hostinger KVM 2, Docker, pgAdmin ou DBeaver);
+    - `database/seed_demonstracao.sql` — script opcional de dados fictícios para testes e demonstrações comerciais;
+    - `database/README.md` — guia completo explicando migrações vs. esquema consolidado, listagem das 13 tabelas e comandos prontos de **Backup (`pg_dump`) e Restauração (`psql`)**, além do Backup `.json` de 1 clique em `/admin/configuracoes`;
+  - **Validação real em PostgreSQL (`PGlite`):** ambos os scripts SQL foram executados duas vezes consecutivas em um banco limpo para comprovar zero erros de sintaxe e 100% de idempotência (`TABLES: 13`, `SETTINGS: 6`, `RULES: 6`, `DEMO_CLIENTS: 3`, `DEMO_PRE: 2`);
+  - Atualização final de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md`, seguida de commit e push final na branch `main`.
 
 ---
 
@@ -144,7 +157,8 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `3b404e0` / `bf000c8` | Conformidade contratual (LGPD obrigatório, horário comercial CDC, alerta WhatsApp, Backup JSON, Reset Demo) |
 | `18e7af6` | Documentação técnica inicial (`README.md` e `docs/ARQUITETURA_E_RETOMADA.md`) |
 | `ae89ed4` / `2d724da` | Painel Master White-Label exclusivo (`/master`), 6 temas, Dark Mode e controle de licença Cláusula 8.4 |
-| *(último commit)* | 5 Layouts Estruturais Diferenciados, Créditos Oficiais (`Weder F. da Silva`), Documentação Atualizada e `docs/HISTORICO_CONVERSA.md` |
+| `163ea37` | 5 Layouts Estruturais Diferenciados, Créditos Oficiais (`Weder F. da Silva`), Documentação Atualizada e `docs/HISTORICO_CONVERSA.md` |
+| *(commit final)* | Pasta `database/` com `.sql` consolidado de produção + seed demo + guia de backup/restauração e documentação final atualizada |
 
 ---
 
