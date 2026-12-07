@@ -51,6 +51,11 @@ export function renderCollectionTemplate(template: string, vars: TemplateVariabl
 export interface WhatsAppConfig {
   provider: "wa_link" | "evolution" | "zapi" | "meta";
   autoEnabled?: boolean;
+  enforceBusinessHours?: boolean;
+  startHourBrt?: number;
+  endHourBrt?: number;
+  allowWeekends?: boolean;
+  notifyAdminOnNewPreAnalysis?: boolean;
   evolutionUrl?: string;
   evolutionInstance?: string;
   evolutionApiKey?: string;
@@ -59,6 +64,96 @@ export interface WhatsAppConfig {
   zapiClientToken?: string;
   metaPhoneNumberId?: string;
   metaAccessToken?: string;
+}
+
+export function checkBusinessHoursBrt(config: WhatsAppConfig): {
+  allowed: boolean;
+  currentHourBrt: number;
+  isWeekend: boolean;
+  reason?: string;
+} {
+  const startH = Number.isFinite(Number(config.startHourBrt)) ? Number(config.startHourBrt) : 8;
+  const endH = Number.isFinite(Number(config.endHourBrt)) ? Number(config.endHourBrt) : 18;
+  const enforce = config.enforceBusinessHours !== undefined ? Boolean(config.enforceBusinessHours) : true;
+  const allowWeekends = Boolean(config.allowWeekends);
+
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    hour: "numeric",
+    hour12: false,
+    weekday: "short",
+  }).formatToParts(now);
+
+  const hourPart = Number(parts.find((p) => p.type === "hour")?.value ?? 12);
+  const weekdayPart = String(parts.find((p) => p.type === "weekday")?.value ?? "Mon");
+  const isWeekend = weekdayPart === "Sat" || weekdayPart === "Sun";
+
+  if (!enforce) {
+    return { allowed: true, currentHourBrt: hourPart, isWeekend };
+  }
+  if (isWeekend && !allowWeekends) {
+    return {
+      allowed: false,
+      currentHourBrt: hourPart,
+      isWeekend,
+      reason: `Envios automáticos bloqueados nos fins de semana pela trava de horário comercial (CDC).`,
+    };
+  }
+  if (hourPart < startH || hourPart >= endH) {
+    return {
+      allowed: false,
+      currentHourBrt: hourPart,
+      isWeekend,
+      reason: `Fora da janela permitida de cobrança (${String(startH).padStart(2, "0")}h às ${String(endH).padStart(2, "0")}h BRT — agora são ${String(hourPart).padStart(2, "0")}h BRT).`,
+    };
+  }
+
+  return { allowed: true, currentHourBrt: hourPart, isWeekend };
+}
+
+export async function notifyAdminNewPreAnalysis(
+  siteOrigin: string,
+  info: {
+    protocolCode: string;
+    fullName: string;
+    phone: string;
+    requestedAmount: number;
+    preliminaryScore: number;
+    verdict: string;
+  }
+) {
+  try {
+    const db = getDb();
+    const waConfig = await getWhatsAppConfig();
+    if (waConfig.notifyAdminOnNewPreAnalysis === false) return;
+    if (waConfig.provider === "wa_link") return; // Only auto-push when an API provider is configured
+
+    const [genRow] = await db.sql<{ value: { ownerPhone?: string; companyName?: string } }>`
+      SELECT value FROM app_settings WHERE key = 'general'
+    `;
+    const ownerPhone = String(genRow?.value?.ownerPhone || "").trim();
+    if (!ownerPhone) return;
+
+    const verdictLabel =
+      info.verdict === "favoravel"
+        ? "Perfil Favorável"
+        : info.verdict === "alto_risco"
+        ? "Alto Risco"
+        : "Exige Atenção";
+
+    const msg =
+      `🔔 *Nova Pré-Análise Recebida*\n` +
+      `Protocolo: ${info.protocolCode}\n` +
+      `Interessado: ${info.fullName} (${info.phone})\n` +
+      `Valor pedido: ${formatCurrencyBRL(info.requestedAmount)}\n` +
+      `Nota preliminar: ${info.preliminaryScore}/1.000 (${verdictLabel})\n\n` +
+      `Abrir no painel: ${siteOrigin}/admin/pre-analises`;
+
+    await dispatchWhatsAppMessage(waConfig, ownerPhone, msg);
+  } catch (err) {
+    console.warn("notifyAdminNewPreAnalysis skipped:", err);
+  }
 }
 
 export async function dispatchWhatsAppMessage(
@@ -313,10 +408,31 @@ export async function buildCollectionQueue(siteOrigin: string): Promise<Collecti
 
 export async function runCollectionCycle(
   siteOrigin: string,
-  options?: { onlyInstallmentId?: number; force?: boolean; customMessage?: string }
+  options?: {
+    onlyInstallmentId?: number;
+    force?: boolean;
+    customMessage?: string;
+    ignoreScheduleWindow?: boolean;
+  }
 ) {
   const db = getDb();
   const waConfig = await getWhatsAppConfig();
+
+  // Enforce business hours (CDC) on batch/scheduled runs unless bypassed
+  if (!options?.onlyInstallmentId && !options?.ignoreScheduleWindow) {
+    const windowCheck = checkBusinessHoursBrt(waConfig);
+    if (!windowCheck.allowed) {
+      return {
+        processed: 0,
+        totalInQueue: 0,
+        provider: waConfig.provider,
+        skippedBySchedule: true,
+        scheduleMessage: windowCheck.reason,
+        results: [],
+      };
+    }
+  }
+
   const queue = await buildCollectionQueue(siteOrigin);
 
   const targets = queue.filter((item) => {

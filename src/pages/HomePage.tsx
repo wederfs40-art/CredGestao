@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -11,9 +11,24 @@ import {
   Zap,
 } from "lucide-react";
 import LoanSimulator from "../components/LoanSimulator";
+import BrandMark from "../components/BrandMark";
+import { apiFetch } from "../lib/api";
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [companyName, setCompanyName] = useState("CredGestão");
+  const [logoDataUrl, setLogoDataUrl] = useState("");
+
+  useEffect(() => {
+    apiFetch<{ companyName?: string; logoDataUrl?: string }>("/api/public/pre-analysis", {
+      authMode: "none",
+    })
+      .then((meta) => {
+        if (meta.companyName) setCompanyName(meta.companyName);
+        if (meta.logoDataUrl) setLogoDataUrl(meta.logoDataUrl);
+      })
+      .catch(() => {});
+  }, []);
 
   function handleContinueSimulation(values: {
     amount: number;
@@ -33,11 +48,11 @@ export default function HomePage() {
       {/* Top Navbar */}
       <header className="lp-nav">
         <div className="lp-nav-inner">
-          <Link to="/" className="flex-row" aria-label="CredGestão início">
-            <div className="brand-mark">CG</div>
+          <Link to="/" className="flex-row" aria-label="Início">
+            <BrandMark logoDataUrl={logoDataUrl} />
             <div>
               <div className="fw-700" style={{ fontSize: 17, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-                CredGestão
+                {companyName}
               </div>
               <div className="text-xs text-muted">Crédito Pessoal Digital</div>
             </div>

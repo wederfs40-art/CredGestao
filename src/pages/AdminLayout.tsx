@@ -15,15 +15,18 @@ import {
   X,
 } from "lucide-react";
 import { apiFetch, clearAdminToken, getAdminToken, setAdminToken } from "../lib/api";
+import BrandMark from "../components/BrandMark";
 
 interface AdminContextValue {
   companyName: string;
+  logoDataUrl: string;
   showToast: (msg: string) => void;
   refreshProfile: () => Promise<void>;
 }
 
 const AdminContext = createContext<AdminContextValue>({
   companyName: "CredGestão Crédito Pessoal",
+  logoDataUrl: "",
   showToast: () => {},
   refreshProfile: async () => {},
 });
@@ -36,6 +39,7 @@ export default function AdminLayout() {
   const [authenticated, setAuthenticated] = useState<boolean>(false);
   const [checking, setChecking] = useState<boolean>(true);
   const [companyName, setCompanyName] = useState("CredGestão Crédito Pessoal");
+  const [logoDataUrl, setLogoDataUrl] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -57,8 +61,13 @@ export default function AdminLayout() {
       return;
     }
     try {
-      const res = await apiFetch<{ authenticated: boolean; companyName: string }>("/api/admin/me");
+      const res = await apiFetch<{
+        authenticated: boolean;
+        companyName: string;
+        logoDataUrl?: string;
+      }>("/api/admin/me");
       setCompanyName(res.companyName || "CredGestão Crédito Pessoal");
+      setLogoDataUrl(res.logoDataUrl || "");
       setAuthenticated(true);
     } catch {
       clearAdminToken();
@@ -81,13 +90,17 @@ export default function AdminLayout() {
     setLoginError("");
     setLoggingIn(true);
     try {
-      const res = await apiFetch<{ token: string; companyName: string }>("/api/admin/login", {
-        method: "POST",
-        authMode: "none",
-        body: JSON.stringify({ password }),
-      });
+      const res = await apiFetch<{ token: string; companyName: string; logoDataUrl?: string }>(
+        "/api/admin/login",
+        {
+          method: "POST",
+          authMode: "none",
+          body: JSON.stringify({ password }),
+        }
+      );
       setAdminToken(res.token);
       setCompanyName(res.companyName || "CredGestão Crédito Pessoal");
+      setLogoDataUrl(res.logoDataUrl || "");
       setAuthenticated(true);
       setPassword("");
     } catch (err: any) {
@@ -236,7 +249,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <AdminContext.Provider value={{ companyName, showToast, refreshProfile }}>
+    <AdminContext.Provider value={{ companyName, logoDataUrl, showToast, refreshProfile }}>
       <div className="admin-shell">
         {mobileMenuOpen && (
           <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
@@ -244,7 +257,7 @@ export default function AdminLayout() {
 
         <aside className={`sidebar ${mobileMenuOpen ? "open" : ""}`}>
           <div className="sidebar-brand">
-            <div className="brand-mark">CG</div>
+            <BrandMark logoDataUrl={logoDataUrl} />
             <div style={{ minWidth: 0 }}>
               <div className="brand-title">{companyName}</div>
               <div className="brand-sub">Gestão de Crédito Pessoal</div>

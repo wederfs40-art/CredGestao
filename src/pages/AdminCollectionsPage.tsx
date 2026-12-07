@@ -35,6 +35,11 @@ export default function AdminCollectionsPage() {
   const [waSettings, setWaSettings] = useState<any>({
     provider: "wa_link",
     autoEnabled: true,
+    enforceBusinessHours: true,
+    startHourBrt: 8,
+    endHourBrt: 18,
+    allowWeekends: false,
+    notifyAdminOnNewPreAnalysis: true,
     evolutionUrl: "",
     evolutionInstance: "",
     evolutionApiKey: "",
@@ -73,7 +78,9 @@ export default function AdminCollectionsPage() {
       setQueue(qRes.queue || []);
       setRules(rRes.rules || []);
       setLogs(lRes.logs || []);
-      if (sRes.whatsapp) setWaSettings(sRes.whatsapp);
+      if (sRes.whatsapp) {
+        setWaSettings((prev: any) => ({ ...prev, ...sRes.whatsapp }));
+      }
       if (sRes.webhookUrl) setWebhookUrl(sRes.webhookUrl);
     } catch (err: any) {
       showToast(err.message || "Erro ao carregar cobranças.");
@@ -93,11 +100,15 @@ export default function AdminCollectionsPage() {
         method: "POST",
         body: JSON.stringify({ force }),
       });
-      showToast(
-        res.processed > 0
-          ? `Régua executada! ${res.processed} cobrança(s) processada(s) e registradas no histórico.`
-          : "Nenhuma nova cobrança pendente para disparar hoje (já enviadas hoje ou sem parcelas elegíveis)."
-      );
+      if (res.skippedBySchedule) {
+        showToast(res.scheduleMessage || "Disparo pausado fora da janela comercial permitida.");
+      } else {
+        showToast(
+          res.processed > 0
+            ? `Régua executada! ${res.processed} cobrança(s) processada(s) e registradas no histórico.`
+            : "Nenhuma nova cobrança pendente para disparar hoje (já enviadas hoje ou sem parcelas elegíveis)."
+        );
+      }
       await loadAll();
     } catch (err: any) {
       showToast(err.message || "Erro ao executar régua de cobrança.");
@@ -598,6 +609,86 @@ export default function AdminCollectionsPage() {
                   }
                 />
                 <span className="fw-600">Ativar disparo agendado diário automático (09h BRT)</span>
+              </label>
+            </div>
+          </div>
+
+          {/* CDC Business Hours Window & New Pre-Analysis Manager Alert */}
+          <div className="card stack-md" style={{ background: "var(--bg-canvas)", padding: 16 }}>
+            <div className="fw-700 text-sm">
+              Janela de Horário Permitido (CDC) &amp; Avisos ao Gestor
+            </div>
+            <div className="form-grid-3">
+              <label
+                className={`checkbox-card ${waSettings.enforceBusinessHours !== false ? "checked" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={waSettings.enforceBusinessHours !== false}
+                  onChange={(e) =>
+                    setWaSettings({ ...waSettings, enforceBusinessHours: e.target.checked })
+                  }
+                />
+                <span className="text-xs fw-600">Bloquear disparos fora do horário comercial</span>
+              </label>
+
+              <div className="form-field">
+                <label className="form-label">Início permitido (hora BRT)</label>
+                <input
+                  type="number"
+                  min={6}
+                  max={21}
+                  className="form-input mono"
+                  value={waSettings.startHourBrt ?? 8}
+                  onChange={(e) =>
+                    setWaSettings({ ...waSettings, startHourBrt: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="form-field">
+                <label className="form-label">Fim permitido (hora BRT)</label>
+                <input
+                  type="number"
+                  min={7}
+                  max={22}
+                  className="form-input mono"
+                  value={waSettings.endHourBrt ?? 18}
+                  onChange={(e) =>
+                    setWaSettings({ ...waSettings, endHourBrt: Number(e.target.value) })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <label className={`checkbox-card ${waSettings.allowWeekends ? "checked" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(waSettings.allowWeekends)}
+                  onChange={(e) =>
+                    setWaSettings({ ...waSettings, allowWeekends: e.target.checked })
+                  }
+                />
+                <span className="text-xs fw-600">Permitir cobranças automáticas aos fins de semana</span>
+              </label>
+
+              <label
+                className={`checkbox-card ${waSettings.notifyAdminOnNewPreAnalysis !== false ? "checked" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={waSettings.notifyAdminOnNewPreAnalysis !== false}
+                  onChange={(e) =>
+                    setWaSettings({
+                      ...waSettings,
+                      notifyAdminOnNewPreAnalysis: e.target.checked,
+                    })
+                  }
+                />
+                <span className="text-xs fw-600">
+                  Avisar gestor no WhatsApp a cada nova ficha de pré-análise (via API)
+                </span>
               </label>
             </div>
           </div>

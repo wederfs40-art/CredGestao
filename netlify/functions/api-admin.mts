@@ -23,7 +23,7 @@ export default async (req: Request, _context: Context) => {
       const body = await req.json().catch(() => ({}));
       const password = String(body.password || "").trim();
 
-      const [settingsRow] = await db.sql<{ value: { adminPassword?: string; companyName?: string } }>`
+      const [settingsRow] = await db.sql<{ value: { adminPassword?: string; companyName?: string; logoDataUrl?: string } }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
       const envPassword = getEnv("ADMIN_PASSWORD");
@@ -37,6 +37,7 @@ export default async (req: Request, _context: Context) => {
       return json({
         token,
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
+        logoDataUrl: settingsRow?.value?.logoDataUrl || "",
       });
     }
 
@@ -53,6 +54,7 @@ export default async (req: Request, _context: Context) => {
         authenticated: true,
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
         ownerName: settingsRow?.value?.ownerName || "Gestor de Crédito",
+        logoDataUrl: String(settingsRow?.value?.logoDataUrl || ""),
       });
     }
 
@@ -206,6 +208,14 @@ export default async (req: Request, _context: Context) => {
             ownerName: body.general.ownerName ?? existing?.value?.ownerName ?? "Gestor",
             ownerPhone: body.general.ownerPhone ?? existing?.value?.ownerPhone ?? "",
             defaultInterestRate: toNum(body.general.defaultInterestRate ?? existing?.value?.defaultInterestRate ?? 5.5),
+            logoDataUrl:
+              body.general.logoDataUrl !== undefined
+                ? String(body.general.logoDataUrl || "").slice(0, 450_000)
+                : existing?.value?.logoDataUrl ?? "",
+            privacyPolicyText:
+              body.general.privacyPolicyText !== undefined
+                ? String(body.general.privacyPolicyText || "")
+                : existing?.value?.privacyPolicyText ?? "",
           } as Record<string, unknown>;
           if (body.general.newAdminPassword && String(body.general.newAdminPassword).trim().length >= 4) {
             merged.adminPassword = String(body.general.newAdminPassword).trim();
@@ -239,6 +249,119 @@ export default async (req: Request, _context: Context) => {
         }
         return json({ ok: true });
       }
+    }
+
+    // GET /api/admin/backup (Full operational data export — Contract Clause 8.6 & LGPD)
+    if (path === "/api/admin/backup" && req.method === "GET") {
+      const [
+        settingsRows,
+        clients,
+        contracts,
+        installments,
+        payments,
+        preAnalyses,
+        invites,
+        collectionRules,
+        collectionLogs,
+        scoreHistory,
+        documents,
+      ] = await Promise.all([
+        db.sql<{ key: string; value: Record<string, unknown> }>`SELECT key, value FROM app_settings`,
+        db.sql<Record<string, unknown>>`SELECT * FROM clients ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM contracts ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM installments ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM payments ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM pre_analyses ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM pre_analysis_invites ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM collection_rules ORDER BY sort_order ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM collection_logs ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT * FROM score_history ORDER BY id ASC`,
+        db.sql<Record<string, unknown>>`SELECT id, owner_type, owner_id, category, file_name, mime_type, file_size, uploaded_at FROM documents ORDER BY id ASC`,
+      ]);
+
+      let pixCharges: Record<string, unknown>[] = [];
+      let creditChecks: Record<string, unknown>[] = [];
+      try {
+        pixCharges = await db.sql<Record<string, unknown>>`SELECT * FROM pix_charges ORDER BY id ASC`;
+      } catch {
+        // Optional before migration
+      }
+      try {
+        creditChecks = await db.sql<Record<string, unknown>>`SELECT * FROM credit_checks ORDER BY id ASC`;
+      } catch {
+        // Optional before migration
+      }
+
+      const safeSettings: Record<string, unknown> = {};
+      for (const s of settingsRows) {
+        const clone = { ...(s.value || {}) };
+        delete clone.adminPassword;
+        safeSettings[s.key] = clone;
+      }
+
+      return json({
+        exportedAt: new Date().toISOString(),
+        platform: "CredGestão",
+        counts: {
+          clients: clients.length,
+          contracts: contracts.length,
+          installments: installments.length,
+          payments: payments.length,
+          preAnalyses: preAnalyses.length,
+          collectionLogs: collectionLogs.length,
+          documents: documents.length,
+        },
+        data: {
+          settings: safeSettings,
+          clients,
+          contracts,
+          installments,
+          payments,
+          preAnalyses,
+          invites,
+          collectionRules,
+          collectionLogs,
+          scoreHistory,
+          documents,
+          pixCharges,
+          creditChecks,
+        },
+      });
+    }
+
+    // POST /api/admin/clear-demo-data (Wipe operational/demo records while preserving settings & collection rules)
+    if (path === "/api/admin/clear-demo-data" && req.method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      if (String(body.confirmText || "").trim().toUpperCase() !== "LIMPAR") {
+        return errorJson('Para confirmar a limpeza, digite exatamente "LIMPAR".', 400);
+      }
+
+      // Delete operational tables in FK-safe order; preserve app_settings and collection_rules
+      try {
+        await db.sql`DELETE FROM credit_checks`;
+      } catch {
+        // ignore if table not yet migrated
+      }
+      try {
+        await db.sql`DELETE FROM pix_charges`;
+      } catch {
+        // ignore if table not yet migrated
+      }
+      await db.sql`DELETE FROM collection_logs`;
+      await db.sql`DELETE FROM payments`;
+      await db.sql`DELETE FROM installments`;
+      await db.sql`DELETE FROM score_history`;
+      await db.sql`DELETE FROM contracts`;
+      await db.sql`DELETE FROM documents`;
+      await db.sql`DELETE FROM clients`;
+      await db.sql`DELETE FROM pre_analyses`;
+      await db.sql`DELETE FROM pre_analysis_invites`;
+
+      return json({
+        ok: true,
+        message:
+          "Todos os clientes, contratos, parcelas, pré-análises e históricos de demonstração foram removidos. Configurações da empresa e régua de cobrança foram mantidas.",
+      });
     }
 
     // GET/POST /api/admin/invites (Individual pre-analysis links for leads)
@@ -289,5 +412,7 @@ export const config: Config = {
     "/api/admin/dashboard",
     "/api/admin/settings",
     "/api/admin/invites",
+    "/api/admin/backup",
+    "/api/admin/clear-demo-data",
   ],
 };

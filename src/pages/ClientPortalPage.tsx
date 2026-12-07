@@ -35,10 +35,16 @@ import { InstallmentStatusBadge } from "../components/ScoreVisuals";
 import PwaInstallBanner from "../components/PwaInstallBanner";
 import PixModal from "../components/PixModal";
 import SignaturePadModal from "../components/SignaturePadModal";
+import BrandMark from "../components/BrandMark";
 
 export default function ClientPortalPage() {
   const { token = "" } = useParams<{ token: string }>();
-  const [info, setInfo] = useState<{ firstName: string; companyName: string; ownerPhone: string } | null>(null);
+  const [info, setInfo] = useState<{
+    firstName: string;
+    companyName: string;
+    ownerPhone: string;
+    logoDataUrl?: string;
+  } | null>(null);
   const [infoError, setInfoError] = useState("");
   const [cpf, setCpf] = useState("");
   const [pin, setPin] = useState("");
@@ -179,7 +185,7 @@ export default function ClientPortalPage() {
       <div className="auth-split">
         <div className="auth-brand-panel">
           <Link to="/" className="flex-row">
-            <div className="brand-mark inverse">CG</div>
+            <BrandMark logoDataUrl={info?.logoDataUrl} inverse />
             <div>
               <div className="fw-700" style={{ fontSize: 18, letterSpacing: "-0.03em" }}>
                 {info?.companyName || "CredGestão"}
@@ -328,7 +334,7 @@ export default function ClientPortalPage() {
         <div className="portal-hero stack-md">
           <div className="flex-between flex-wrap" style={{ position: "relative", zIndex: 1 }}>
             <div className="flex-row">
-              <div className="brand-mark inverse">CG</div>
+              <BrandMark logoDataUrl={company.logoDataUrl || info?.logoDataUrl} inverse />
               <div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>{company.companyName}</div>
                 <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em" }}>

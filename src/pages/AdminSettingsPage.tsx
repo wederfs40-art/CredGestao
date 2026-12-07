@@ -1,7 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Copy, QrCode, Save, Settings, ShieldCheck } from "lucide-react";
+import {
+  Copy,
+  Database,
+  Download,
+  QrCode,
+  Save,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { apiFetch } from "../lib/api";
 import PwaInstallBanner from "../components/PwaInstallBanner";
+import BrandMark from "../components/BrandMark";
 import { useAdmin } from "./AdminLayout";
 
 export default function AdminSettingsPage() {
@@ -10,6 +21,9 @@ export default function AdminSettingsPage() {
   const [savingGeneral, setSavingGeneral] = useState(false);
   const [savingPix, setSavingPix] = useState(false);
   const [savingAnalysis, setSavingAnalysis] = useState(false);
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
+  const [clearConfirmText, setClearConfirmText] = useState("");
+  const [clearingDemo, setClearingDemo] = useState(false);
   const [pixWebhookUrl, setPixWebhookUrl] = useState("");
 
   const [generalForm, setGeneralForm] = useState({
@@ -18,6 +32,8 @@ export default function AdminSettingsPage() {
     ownerPhone: "",
     defaultInterestRate: "5.5",
     newAdminPassword: "",
+    logoDataUrl: "",
+    privacyPolicyText: "",
   });
 
   const [pixForm, setPixForm] = useState({
@@ -60,6 +76,8 @@ export default function AdminSettingsPage() {
             ownerPhone: res.general.ownerPhone || "",
             defaultInterestRate: String(res.general.defaultInterestRate ?? 5.5),
             newAdminPassword: "",
+            logoDataUrl: res.general.logoDataUrl || "",
+            privacyPolicyText: res.general.privacyPolicyText || "",
           });
         }
         if (res.pix) {
@@ -109,6 +127,23 @@ export default function AdminSettingsPage() {
     })();
   }, []);
 
+  function handleLogoFile(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast("Envie uma imagem válida (PNG, JPG, WebP ou SVG).");
+      return;
+    }
+    if (file.size > 320 * 1024) {
+      showToast("O logotipo deve ter no máximo 320 KB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setGeneralForm((prev) => ({ ...prev, logoDataUrl: String(reader.result || "") }));
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleSaveGeneral(e: React.FormEvent) {
     e.preventDefault();
     setSavingGeneral(true);
@@ -119,11 +154,51 @@ export default function AdminSettingsPage() {
       });
       await refreshProfile();
       setGeneralForm((prev) => ({ ...prev, newAdminPassword: "" }));
-      showToast("Configurações gerais salvas com sucesso!");
+      showToast("Configurações gerais, logo e política LGPD salvas com sucesso!");
     } catch (err: any) {
       showToast(err.message || "Erro ao salvar configurações.");
     } finally {
       setSavingGeneral(false);
+    }
+  }
+
+  async function handleDownloadBackup() {
+    setDownloadingBackup(true);
+    try {
+      const backup = await apiFetch("/api/admin/backup");
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `credgestao-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup completo baixado com sucesso!");
+    } catch (err: any) {
+      showToast(err.message || "Erro ao gerar backup.");
+    } finally {
+      setDownloadingBackup(false);
+    }
+  }
+
+  async function handleClearDemoData(e: React.FormEvent) {
+    e.preventDefault();
+    if (clearConfirmText.trim().toUpperCase() !== "LIMPAR") {
+      showToast('Digite exatamente "LIMPAR" para confirmar.');
+      return;
+    }
+    setClearingDemo(true);
+    try {
+      const res = await apiFetch<{ message?: string }>("/api/admin/clear-demo-data", {
+        method: "POST",
+        body: JSON.stringify({ confirmText: clearConfirmText }),
+      });
+      setClearConfirmText("");
+      showToast(res.message || "Dados de demonstração removidos com sucesso!");
+    } catch (err: any) {
+      showToast(err.message || "Erro ao limpar dados.");
+    } finally {
+      setClearingDemo(false);
     }
   }
 
@@ -180,8 +255,8 @@ export default function AdminSettingsPage() {
         <div>
           <h1 className="page-title">Configurações, Análise Real e PIX</h1>
           <p className="page-subtitle">
-            Configure Bureau de Crédito (Serasa/Assertiva), IA documental, regras de corte, PIX
-            automático e identidade da operação.
+            Configure marca/logo, política LGPD, Bureau de Crédito, IA documental, PIX automático e
+            backup completo da operação.
           </p>
         </div>
       </div>
@@ -193,8 +268,49 @@ export default function AdminSettingsPage() {
         <form className="card stack-md" onSubmit={handleSaveGeneral}>
           <div className="flex-row">
             <Settings size={17} />
-            <h2 className="card-title">Identidade e Acesso Administrativo</h2>
+            <h2 className="card-title">Identidade, Logo e Política LGPD</h2>
           </div>
+
+          <div
+            className="flex-between flex-wrap"
+            style={{
+              background: "var(--bg-canvas)",
+              padding: 14,
+              borderRadius: 14,
+              border: "1px solid var(--border-subtle)",
+            }}
+          >
+            <div className="flex-row">
+              <BrandMark logoDataUrl={generalForm.logoDataUrl} size={48} />
+              <div>
+                <div className="fw-700 text-sm">Logotipo da Empresa</div>
+                <div className="text-xs text-muted">
+                  PNG, JPG, WebP ou SVG (até 320 KB). Exibido na Home, Painel e Portal.
+                </div>
+              </div>
+            </div>
+            <div className="flex-row">
+              <label className="btn btn-secondary btn-sm">
+                <Upload size={13} /> Enviar Logo
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => handleLogoFile(e.target.files?.[0] || null)}
+                />
+              </label>
+              {generalForm.logoDataUrl && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setGeneralForm((prev) => ({ ...prev, logoDataUrl: "" }))}
+                >
+                  Remover
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="form-grid">
             <div className="form-field full">
               <label className="form-label">Nome da Operação / Empresa</label>
@@ -214,7 +330,7 @@ export default function AdminSettingsPage() {
               />
             </div>
             <div className="form-field">
-              <label className="form-label">WhatsApp de Atendimento</label>
+              <label className="form-label">WhatsApp de Atendimento / Alertas</label>
               <input
                 className="form-input mono"
                 value={generalForm.ownerPhone}
@@ -244,6 +360,20 @@ export default function AdminSettingsPage() {
                   setGeneralForm({ ...generalForm, newAdminPassword: e.target.value })
                 }
                 placeholder="Deixe vazio para manter atual"
+              />
+            </div>
+            <div className="form-field full">
+              <label className="form-label">
+                Texto personalizado da Política de Privacidade / LGPD (opcional)
+              </label>
+              <textarea
+                className="form-textarea"
+                style={{ minHeight: 74 }}
+                value={generalForm.privacyPolicyText}
+                onChange={(e) =>
+                  setGeneralForm({ ...generalForm, privacyPolicyText: e.target.value })
+                }
+                placeholder="Deixe em branco para usar o texto-modelo LGPD (Lei nº 13.709/2018) já incluído na pré-análise."
               />
             </div>
           </div>
@@ -624,6 +754,62 @@ export default function AdminSettingsPage() {
           </button>
         </div>
       </form>
+
+      {/* Full Backup (Contract Clause 8.6) & Clear Demo Data */}
+      <div className="grid-2">
+        <div className="card stack-md">
+          <div className="flex-row">
+            <Database size={18} style={{ color: "var(--brand-primary)" }} />
+            <div>
+              <h2 className="card-title">Exportar Backup Completo (LGPD / Cláusula 8.6)</h2>
+              <div className="text-xs text-muted">
+                Baixe uma cópia integral em JSON de todos os clientes, contratos, parcelas,
+                pagamentos, pré-análises, histórico de cobranças e auditorias.
+              </div>
+            </div>
+          </div>
+          <div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleDownloadBackup}
+              disabled={downloadingBackup}
+            >
+              <Download size={15} />{" "}
+              {downloadingBackup ? "Gerando Backup..." : "Baixar Backup Completo (.json)"}
+            </button>
+          </div>
+        </div>
+
+        <form className="card stack-md" onSubmit={handleClearDemoData}>
+          <div className="flex-row">
+            <Trash2 size={18} style={{ color: "var(--danger-text)" }} />
+            <div>
+              <h2 className="card-title">Limpar Dados de Demonstração</h2>
+              <div className="text-xs text-muted">
+                Remove todos os clientes, contratos, parcelas, pré-análises e históricos de teste
+                para começar a operação real do zero (mantém configurações e régua WhatsApp).
+              </div>
+            </div>
+          </div>
+          <div className="flex-row flex-wrap">
+            <input
+              className="form-input mono"
+              style={{ maxWidth: 210 }}
+              value={clearConfirmText}
+              onChange={(e) => setClearConfirmText(e.target.value)}
+              placeholder='Digite "LIMPAR"'
+            />
+            <button
+              type="submit"
+              className="btn btn-danger"
+              disabled={clearingDemo || clearConfirmText.trim().toUpperCase() !== "LIMPAR"}
+            >
+              <Trash2 size={14} /> {clearingDemo ? "Limpando..." : "Zerar Base de Testes"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

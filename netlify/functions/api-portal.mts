@@ -28,7 +28,7 @@ export default async (req: Request, context: Context) => {
       `;
       if (!client) return errorJson("Área do cliente não encontrada. Verifique o link recebido.", 404);
 
-      const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerPhone?: string } }>`
+      const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerPhone?: string; logoDataUrl?: string } }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
 
@@ -37,6 +37,7 @@ export default async (req: Request, context: Context) => {
         firstName,
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
         ownerPhone: settingsRow?.value?.ownerPhone || "",
+        logoDataUrl: settingsRow?.value?.logoDataUrl || "",
       });
     }
 
@@ -147,7 +148,7 @@ export default async (req: Request, context: Context) => {
       `;
       if (!client) return errorJson("Cliente não encontrado.", 404);
 
-      const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerName?: string; ownerPhone?: string } }>`
+      const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerName?: string; ownerPhone?: string; logoDataUrl?: string } }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
 
@@ -249,6 +250,7 @@ export default async (req: Request, context: Context) => {
           companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
           ownerName: settingsRow?.value?.ownerName || "Gestor de Crédito",
           ownerPhone: settingsRow?.value?.ownerPhone || "",
+          logoDataUrl: settingsRow?.value?.logoDataUrl || "",
         },
         client,
         summary: {

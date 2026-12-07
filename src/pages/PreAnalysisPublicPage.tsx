@@ -20,6 +20,7 @@ import {
   translateCategory,
 } from "../lib/api";
 import LoanSimulator from "../components/LoanSimulator";
+import BrandMark from "../components/BrandMark";
 
 interface UploadedDoc {
   id: number;
@@ -46,6 +47,10 @@ export default function PreAnalysisPublicPage() {
     searchParams.get("modality") === "juros_mensais" ? "juros_mensais" : "amortizacao";
 
   const [companyName, setCompanyName] = useState("CredGestão Crédito Pessoal");
+  const [logoDataUrl, setLogoDataUrl] = useState("");
+  const [customPrivacyPolicy, setCustomPrivacyPolicy] = useState("");
+  const [lgpdAccepted, setLgpdAccepted] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingCat, setUploadingCat] = useState<string | null>(null);
@@ -104,6 +109,8 @@ export default function PreAnalysisPublicPage() {
             authMode: "none",
           });
           if (data.companyName) setCompanyName(data.companyName);
+          if (data.logoDataUrl) setLogoDataUrl(data.logoDataUrl);
+          if (data.privacyPolicyText) setCustomPrivacyPolicy(data.privacyPolicyText);
           if (data.invite) {
             setForm((prev) => ({
               ...prev,
@@ -114,6 +121,8 @@ export default function PreAnalysisPublicPage() {
         } else {
           const meta = await apiFetch("/api/public/pre-analysis", { authMode: "none" });
           if (meta.companyName) setCompanyName(meta.companyName);
+          if (meta.logoDataUrl) setLogoDataUrl(meta.logoDataUrl);
+          if (meta.privacyPolicyText) setCustomPrivacyPolicy(meta.privacyPolicyText);
         }
       } catch {
         // Public form remains usable
@@ -298,6 +307,12 @@ export default function PreAnalysisPublicPage() {
       setError(err1);
       return;
     }
+    if (!lgpdAccepted) {
+      setError(
+        "Para enviar sua ficha, marque a caixa concordando com o Termo de Consentimento e Política de Privacidade (LGPD)."
+      );
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
@@ -308,6 +323,7 @@ export default function PreAnalysisPublicPage() {
           ...form,
           inviteToken: token || null,
           kycVerified: hasKycSelfie,
+          lgpdAccepted: true,
           documentIds: uploadedDocs.map((d) => d.id),
         }),
       });
@@ -367,7 +383,7 @@ export default function PreAnalysisPublicPage() {
       <div className="public-container">
         <div className="flex-between" style={{ marginBottom: 20 }}>
           <Link to="/" className="flex-row">
-            <div className="brand-mark">CG</div>
+            <BrandMark logoDataUrl={logoDataUrl} />
             <div>
               <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.025em" }}>{companyName}</div>
               <div className="text-xs text-muted">Pré-Análise Digital de Crédito com KYC</div>
@@ -1100,11 +1116,49 @@ export default function PreAnalysisPublicPage() {
                 </div>
               </div>
 
+              <label
+                className={`checkbox-card ${lgpdAccepted ? "checked" : ""}`}
+                style={{ alignItems: "flex-start" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={lgpdAccepted}
+                  onChange={(e) => setLgpdAccepted(e.target.checked)}
+                  style={{ marginTop: 3 }}
+                  required
+                />
+                <span className="text-sm">
+                  <strong>Termo de Consentimento LGPD (obrigatório):</strong> Li e concordo com a{" "}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowPrivacyModal(true);
+                    }}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "var(--brand-primary)",
+                      fontWeight: 700,
+                      textDecoration: "underline",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Política de Privacidade e Termo de Consentimento (Lei nº 13.709/2018)
+                  </button>
+                  , autorizando <strong>{companyName}</strong> a tratar meus dados pessoais,
+                  financeiros, selfie KYC e documentos para análise de crédito, prevenção à fraude e
+                  gestão de eventual contrato.
+                </span>
+              </label>
+
               <div className="alert alert-info">
                 <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2 }} />
                 <span>
-                  Ao enviar esta ficha, você autoriza a análise dos dados fornecidos para avaliação
-                  de crédito. A aprovação e as condições finais serão alinhadas diretamente com você.
+                  A aprovação, limites e condições finais do empréstimo serão alinhados diretamente
+                  com você após a análise. Seu consentimento LGPD fica registrado com data, hora e
+                  IP.
                 </span>
               </div>
             </div>
@@ -1134,13 +1188,88 @@ export default function PreAnalysisPublicPage() {
                 Continuar <ChevronRight size={16} />
               </button>
             ) : (
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting || !lgpdAccepted}
+              >
                 {submitting ? "Enviando análise..." : "Enviar Ficha de Pré-Análise"}
               </button>
             )}
           </div>
         </form>
       </div>
+
+      {/* LGPD Privacy Policy & Consent Modal (Contract Clause 11.5) */}
+      {showPrivacyModal && (
+        <div className="modal-backdrop" onClick={() => setShowPrivacyModal(false)}>
+          <div className="modal-card stack-md" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="flex-row">
+                <ShieldCheck size={18} style={{ color: "var(--brand-primary)" }} />
+                <h3 className="card-title">
+                  Política de Privacidade e Termo de Consentimento (LGPD)
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowPrivacyModal(false)}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="stack-sm text-sm text-secondary" style={{ whiteSpace: "pre-line" }}>
+              {customPrivacyPolicy ? (
+                customPrivacyPolicy
+              ) : (
+                <>
+                  <p style={{ margin: 0 }}>
+                    <strong>1. Controlador dos Dados:</strong> Os dados informados nesta ficha são
+                    tratados sob responsabilidade de <strong>{companyName}</strong>, nos termos da
+                    Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018 — LGPD).
+                  </p>
+                  <p style={{ margin: 0 }}>
+                    <strong>2. Finalidade do Tratamento:</strong> Seus dados cadastrais (nome, CPF,
+                    data de nascimento, telefone, endereço), profissionais, financeiros, garantias,
+                    selfie de verificação (KYC) e documentos anexados serão utilizados
+                    exclusivamente para: (a) análise e proteção ao crédito; (b) prevenção à fraude e
+                    verificação de identidade; (c) consulta a bureaus de crédito e bases públicas,
+                    quando aplicável; (d) formalização, assinatura eletrônica, cobrança e gestão de
+                    contratos eventualmente aprovados.
+                  </p>
+                  <p style={{ margin: 0 }}>
+                    <strong>3. Armazenamento e Segurança:</strong> Os dados e documentos são
+                    armazenados em ambiente criptografado com controle de acesso restrito e mantidos
+                    pelo período necessário ao cumprimento de obrigações legais, regulatórias e
+                    exercício regular de direitos em contrato.
+                  </p>
+                  <p style={{ margin: 0 }}>
+                    <strong>4. Direitos do Titular:</strong> Você poderá solicitar, a qualquer
+                    momento, confirmação de tratamento, acesso, correção de dados incompletos ou
+                    desatualizados e eliminação de dados desnecessários, pelos canais oficiais de
+                    atendimento de <strong>{companyName}</strong>.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setLgpdAccepted(true);
+                  setShowPrivacyModal(false);
+                }}
+              >
+                Li e Concordo com os Termos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

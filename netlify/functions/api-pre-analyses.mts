@@ -17,6 +17,7 @@ import {
   generateInstallmentSchedule,
   recalculateClientScore,
 } from "./lib/scoring.ts";
+import { notifyAdminNewPreAnalysis } from "./lib/collections.ts";
 
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
@@ -35,23 +36,36 @@ export default async (req: Request, context: Context) => {
       `;
       if (!invite) return errorJson("Link de convite não encontrado.", 404);
 
-      const [settingsRow] = await db.sql<{ value: { companyName?: string } }>`
+      const [settingsRow] = await db.sql<{
+        value: { companyName?: string; logoDataUrl?: string; privacyPolicyText?: string };
+      }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
       return json({
         invite,
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
+        logoDataUrl: settingsRow?.value?.logoDataUrl || "",
+        privacyPolicyText: settingsRow?.value?.privacyPolicyText || "",
       });
     }
 
     // PUBLIC: GET /api/public/pre-analysis (brand metadata)
     if (path === "/api/public/pre-analysis" && req.method === "GET") {
-      const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerPhone?: string } }>`
+      const [settingsRow] = await db.sql<{
+        value: {
+          companyName?: string;
+          ownerPhone?: string;
+          logoDataUrl?: string;
+          privacyPolicyText?: string;
+        };
+      }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
       return json({
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
         ownerPhone: settingsRow?.value?.ownerPhone || "",
+        logoDataUrl: settingsRow?.value?.logoDataUrl || "",
+        privacyPolicyText: settingsRow?.value?.privacyPolicyText || "",
       });
     }
 
@@ -66,6 +80,18 @@ export default async (req: Request, context: Context) => {
       if (!fullName || normalizeCpf(cpfRaw).length < 11 || !phone || !address) {
         return errorJson("Preencha corretamente Nome completo, CPF (11 dígitos), Telefone e Endereço.", 400);
       }
+      if (!body.lgpdAccepted) {
+        return errorJson(
+          "É obrigatório ler e concordar com o Termo de Consentimento e Política de Privacidade (LGPD) antes de enviar.",
+          400
+        );
+      }
+
+      const lgpdIp =
+        context.ip ||
+        req.headers.get("x-nf-client-connection-ip") ||
+        req.headers.get("x-forwarded-for") ||
+        "0.0.0.0";
 
       const uploadedDocumentIds: number[] = Array.isArray(body.documentIds)
         ? body.documentIds.map((x: unknown) => Number(x)).filter((n: number) => Number.isFinite(n) && n > 0)
@@ -107,6 +133,7 @@ export default async (req: Request, context: Context) => {
         INSERT INTO pre_analyses (
           protocol_code, invite_token,
           full_name, cpf, birth_date, phone, cep, address, kyc_verified,
+          lgpd_accepted, lgpd_accepted_at, lgpd_ip,
           work_location, company_name, profession, employment_time, employment_months, employment_type,
           monthly_income, other_income,
           existing_loans, existing_loans_monthly, existing_financing, existing_financing_monthly,
@@ -117,6 +144,7 @@ export default async (req: Request, context: Context) => {
         ) VALUES (
           ${protocolCode}, ${body.inviteToken || null},
           ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${body.cep || null}, ${address}, ${hasKycSelfie},
+          TRUE, NOW(), ${String(lgpdIp).slice(0, 80)},
           ${body.workLocation || null}, ${body.companyName || null}, ${body.profession || null},
           ${body.employmentTime || null}, ${Math.max(0, Math.round(toNum(body.employmentMonths)))}, ${body.employmentType || null},
           ${toNum(body.monthlyIncome)}, ${toNum(body.otherIncome)},
@@ -152,6 +180,16 @@ export default async (req: Request, context: Context) => {
           WHERE token = ${String(body.inviteToken)}
         `;
       }
+
+      // Notify manager on WhatsApp (when API provider is enabled)
+      await notifyAdminNewPreAnalysis(getSiteOrigin(req), {
+        protocolCode: String(created.protocol_code),
+        fullName,
+        phone,
+        requestedAmount: toNum(body.requestedAmount),
+        preliminaryScore: evaluation.preliminaryScore,
+        verdict: evaluation.verdict,
+      });
 
       return json(
         {

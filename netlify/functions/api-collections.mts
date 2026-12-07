@@ -110,6 +110,7 @@ export default async (req: Request, context: Context) => {
         onlyInstallmentId: body.installmentId ? Number(body.installmentId) : undefined,
         force: Boolean(body.force),
         customMessage: body.customMessage ? String(body.customMessage) : undefined,
+        ignoreScheduleWindow: Boolean(body.ignoreScheduleWindow),
       });
       return json({ ok: true, ...result });
     }
