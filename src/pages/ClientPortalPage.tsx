@@ -188,10 +188,14 @@ export default function ClientPortalPage() {
       <div className="auth-split">
         <div className="auth-brand-panel">
           <Link to="/" className="flex-row">
-            <BrandMark logoDataUrl={info?.logoDataUrl} inverse />
+            <BrandMark
+              logoDataUrl={activeLogo || info?.logoDataUrl}
+              label={branding.brandInitials}
+              inverse
+            />
             <div>
               <div className="fw-700" style={{ fontSize: 18, letterSpacing: "-0.03em" }}>
-                {info?.companyName || "CredGestão"}
+                {branding.tradeName || info?.companyName}
               </div>
               <div style={{ fontSize: 12, opacity: 0.78 }}>Área Exclusiva do Cliente</div>
             </div>

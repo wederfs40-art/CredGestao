@@ -504,12 +504,12 @@ export default function MasterPanelPage() {
 
                 <div className="form-grid">
                   <div className="form-field">
-                    <label className="form-label">Nome Fantasia *</label>
+                    <label className="form-label">Nome do Sistema / Marca (Nome Fantasia) *</label>
                     <input
                       className="form-input"
                       value={form.tradeName}
                       onChange={(e) => setForm({ ...form, tradeName: e.target.value })}
-                      placeholder="Ex: Paulo Crédito Rápido"
+                      placeholder="Ex: CredJá, Paulo Crédito, FácilCred..."
                       required
                     />
                   </div>

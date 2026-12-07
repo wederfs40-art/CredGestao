@@ -166,11 +166,19 @@ export default function HomePage() {
         <section className="lp-section" id="vantagens">
           <div className="nu-showcase-grid">
             <div className="nu-card-stage">
-              <div className="nu-credit-card" aria-label="Cartão virtual CredGestão">
+              <div className="nu-credit-card" aria-label={`Cartão virtual ${branding.tradeName}`}>
                 <div className="flex-between">
-                  <span style={{ fontWeight: 800, fontSize: 18, letterSpacing: "-0.03em" }}>
-                    CredGestão
-                  </span>
+                  <div className="flex-row">
+                    <BrandMark
+                      logoDataUrl={activeLogo}
+                      label={branding.brandInitials}
+                      inverse
+                      size={32}
+                    />
+                    <span style={{ fontWeight: 800, fontSize: 17, letterSpacing: "-0.03em" }}>
+                      {branding.tradeName}
+                    </span>
+                  </div>
                   <span
                     style={{
                       fontSize: 11,
