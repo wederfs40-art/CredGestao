@@ -1,0 +1,25 @@
+{
+  "name": "CredGestão — Gestão de Crédito Pessoal",
+  "short_name": "CredGestão",
+  "description": "Plataforma de gestão de crédito pessoal, área exclusiva do cliente, PIX automático e pré-análise.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F5",
+  "theme_color": "#0F3D2E",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
