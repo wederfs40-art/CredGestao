@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { apiFetch, clearAdminToken, getAdminToken, setAdminToken } from "../lib/api";
 import BrandMark from "../components/BrandMark";
+import ThemeToggleButton from "../components/ThemeToggleButton";
+import { useBranding } from "../lib/theme";
 
 interface AdminContextValue {
   companyName: string;
@@ -115,6 +117,10 @@ export default function AdminLayout() {
     setAuthenticated(false);
   }
 
+  const { branding, activeLogo } = useBranding();
+  const displayCompanyName = branding.tradeName || companyName;
+  const displayLogo = activeLogo || logoDataUrl;
+
   if (checking) {
     return (
       <div className="auth-shell">
@@ -130,12 +136,12 @@ export default function AdminLayout() {
       <div className="auth-split">
         <div className="auth-brand-panel">
           <Link to="/" className="flex-row">
-            <div className="brand-mark inverse">CG</div>
+            <BrandMark logoDataUrl={displayLogo} label={branding.brandInitials} inverse />
             <div>
               <div className="fw-700" style={{ fontSize: 18, letterSpacing: "-0.03em" }}>
-                CredGestão
+                {displayCompanyName}
               </div>
-              <div style={{ fontSize: 12, opacity: 0.78 }}>Gestão de Crédito Pessoal</div>
+              <div style={{ fontSize: 12, opacity: 0.78 }}>{branding.tagline}</div>
             </div>
           </Link>
 
@@ -179,20 +185,24 @@ export default function AdminLayout() {
           </div>
 
           <div style={{ fontSize: 12.5, opacity: 0.72 }}>
-            CredGestão • Plataforma segura com criptografia de sessão
+            {branding.legalName || displayCompanyName}
+            {branding.cnpj ? ` • CNPJ ${branding.cnpj}` : ""}
           </div>
         </div>
 
         <div className="auth-form-panel">
           <div className="auth-card">
-            <div className="flex-row" style={{ marginBottom: 24 }}>
-              <div className="brand-mark">CG</div>
-              <div>
-                <div className="fw-700" style={{ fontSize: 16 }}>
-                  CredGestão
+            <div className="flex-between" style={{ marginBottom: 24 }}>
+              <div className="flex-row">
+                <BrandMark logoDataUrl={displayLogo} label={branding.brandInitials} />
+                <div>
+                  <div className="fw-700" style={{ fontSize: 16 }}>
+                    {displayCompanyName}
+                  </div>
+                  <div className="text-xs text-muted">Acesso exclusivo do gestor</div>
                 </div>
-                <div className="text-xs text-muted">Acesso exclusivo do gestor</div>
               </div>
+              <ThemeToggleButton />
             </div>
 
             <h1 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 800, letterSpacing: "-0.03em" }}>
@@ -249,7 +259,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <AdminContext.Provider value={{ companyName, logoDataUrl, showToast, refreshProfile }}>
+    <AdminContext.Provider value={{ companyName: displayCompanyName, logoDataUrl: displayLogo, showToast, refreshProfile }}>
       <div className="admin-shell">
         {mobileMenuOpen && (
           <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} />
@@ -257,10 +267,10 @@ export default function AdminLayout() {
 
         <aside className={`sidebar ${mobileMenuOpen ? "open" : ""}`}>
           <div className="sidebar-brand">
-            <BrandMark logoDataUrl={logoDataUrl} />
+            <BrandMark logoDataUrl={displayLogo} label={branding.brandInitials} />
             <div style={{ minWidth: 0 }}>
-              <div className="brand-title">{companyName}</div>
-              <div className="brand-sub">Gestão de Crédito Pessoal</div>
+              <div className="brand-title">{displayCompanyName}</div>
+              <div className="brand-sub">{branding.tagline}</div>
             </div>
           </div>
 
@@ -336,9 +346,10 @@ export default function AdminLayout() {
               >
                 {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
               </button>
-              <span className="text-sm text-secondary fw-600">{companyName}</span>
+              <span className="text-sm text-secondary fw-600">{displayCompanyName}</span>
             </div>
             <div className="flex-row">
+              <ThemeToggleButton />
               <Link to="/admin/pre-analises" className="btn btn-secondary btn-sm">
                 Enviar Link de Pré-Análise
               </Link>

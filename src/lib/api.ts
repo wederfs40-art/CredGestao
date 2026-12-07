@@ -1,4 +1,5 @@
 const ADMIN_TOKEN_KEY = "credgestao_admin_token";
+const MASTER_TOKEN_KEY = "credgestao_master_token";
 const PORTAL_TOKEN_PREFIX = "credgestao_portal_token_";
 
 export function getAdminToken(): string | null {
@@ -11,6 +12,18 @@ export function setAdminToken(token: string) {
 
 export function clearAdminToken() {
   localStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+export function getMasterToken(): string | null {
+  return localStorage.getItem(MASTER_TOKEN_KEY);
+}
+
+export function setMasterToken(token: string) {
+  localStorage.setItem(MASTER_TOKEN_KEY, token);
+}
+
+export function clearMasterToken() {
+  localStorage.removeItem(MASTER_TOKEN_KEY);
 }
 
 export function getPortalToken(accessToken: string): string | null {
@@ -27,7 +40,10 @@ export function clearPortalToken(accessToken: string) {
 
 export async function apiFetch<T = any>(
   url: string,
-  options: RequestInit & { authMode?: "admin" | "portal" | "none"; portalAccessToken?: string } = {}
+  options: RequestInit & {
+    authMode?: "admin" | "master" | "portal" | "none";
+    portalAccessToken?: string;
+  } = {}
 ): Promise<T> {
   const { authMode = "admin", portalAccessToken, headers, ...rest } = options;
   const reqHeaders = new Headers(headers || {});
@@ -38,6 +54,9 @@ export async function apiFetch<T = any>(
 
   if (authMode === "admin") {
     const token = getAdminToken();
+    if (token) reqHeaders.set("authorization", `Bearer ${token}`);
+  } else if (authMode === "master") {
+    const token = getMasterToken();
     if (token) reqHeaders.set("authorization", `Bearer ${token}`);
   } else if (authMode === "portal" && portalAccessToken) {
     const token = getPortalToken(portalAccessToken);
@@ -52,6 +71,15 @@ export async function apiFetch<T = any>(
     throw err;
   }
   return data as T;
+}
+
+export function maskCnpj(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 14);
+  if (d.length <= 2) return d;
+  if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
+  if (d.length <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+  if (d.length <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
 }
 
 export function formatBRL(value: unknown): string {

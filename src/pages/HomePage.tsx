@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -12,23 +12,12 @@ import {
 } from "lucide-react";
 import LoanSimulator from "../components/LoanSimulator";
 import BrandMark from "../components/BrandMark";
-import { apiFetch } from "../lib/api";
+import ThemeToggleButton from "../components/ThemeToggleButton";
+import { useBranding } from "../lib/theme";
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [companyName, setCompanyName] = useState("CredGestão");
-  const [logoDataUrl, setLogoDataUrl] = useState("");
-
-  useEffect(() => {
-    apiFetch<{ companyName?: string; logoDataUrl?: string }>("/api/public/pre-analysis", {
-      authMode: "none",
-    })
-      .then((meta) => {
-        if (meta.companyName) setCompanyName(meta.companyName);
-        if (meta.logoDataUrl) setLogoDataUrl(meta.logoDataUrl);
-      })
-      .catch(() => {});
-  }, []);
+  const { branding, activeLogo } = useBranding();
 
   function handleContinueSimulation(values: {
     amount: number;
@@ -49,12 +38,12 @@ export default function HomePage() {
       <header className="lp-nav">
         <div className="lp-nav-inner">
           <Link to="/" className="flex-row" aria-label="Início">
-            <BrandMark logoDataUrl={logoDataUrl} />
+            <BrandMark logoDataUrl={activeLogo} label={branding.brandInitials} />
             <div>
               <div className="fw-700" style={{ fontSize: 17, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
-                {companyName}
+                {branding.tradeName}
               </div>
-              <div className="text-xs text-muted">Crédito Pessoal Digital</div>
+              <div className="text-xs text-muted">{branding.tagline}</div>
             </div>
           </Link>
 
@@ -65,6 +54,7 @@ export default function HomePage() {
           </nav>
 
           <div className="flex-row">
+            <ThemeToggleButton />
             <Link to="/admin" className="btn btn-ghost btn-sm">
               <Lock size={14} /> Área do Gestor
             </Link>
@@ -337,13 +327,22 @@ export default function HomePage() {
       <footer className="lp-footer">
         <div className="lp-footer-inner">
           <div className="flex-row">
-            <div className="brand-mark" style={{ width: 34, height: 34, fontSize: 13 }}>
-              CG
-            </div>
+            <BrandMark logoDataUrl={activeLogo} label={branding.brandInitials} size={36} />
             <div>
-              <div className="fw-700 text-sm">CredGestão</div>
+              <div className="fw-700 text-sm">
+                {branding.tradeName}
+                {branding.legalName && branding.legalName !== branding.tradeName
+                  ? ` • ${branding.legalName}`
+                  : ""}
+              </div>
               <div className="text-xs text-muted">
-                Plataforma digital de gestão de crédito pessoal
+                {[
+                  branding.cnpj ? `CNPJ ${branding.cnpj}` : "",
+                  branding.officialAddress || "",
+                  branding.tagline || "Plataforma digital de gestão de crédito pessoal",
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
               </div>
             </div>
           </div>

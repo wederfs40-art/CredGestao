@@ -102,7 +102,8 @@ npm run build
 | --- | --- | --- |
 | **Home + Simulador** | `http://localhost:5173/` | Público |
 | **Pré-Análise + KYC + LGPD** | `http://localhost:5173/pre-analise` | Público |
-| **Painel Administrativo** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
+| **Painel Administrativo (Cliente)** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
+| **Painel Master White-Label (Exclusivo Sócios)** | `http://localhost:5173/master` | Senha inicial: `master2026` (ou `MASTER_PASSWORD`) |
 | **Área do Cliente (Demo)** | `http://localhost:5173/cliente/cli-carlos-mendes-8f2a` | CPF: `111.222.333-44` \| PIN: `482910` |
 
 ---

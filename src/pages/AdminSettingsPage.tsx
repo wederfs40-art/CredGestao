@@ -8,7 +8,6 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { apiFetch } from "../lib/api";
 import PwaInstallBanner from "../components/PwaInstallBanner";
@@ -126,23 +125,6 @@ export default function AdminSettingsPage() {
       }
     })();
   }, []);
-
-  function handleLogoFile(file: File | null) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      showToast("Envie uma imagem válida (PNG, JPG, WebP ou SVG).");
-      return;
-    }
-    if (file.size > 320 * 1024) {
-      showToast("O logotipo deve ter no máximo 320 KB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setGeneralForm((prev) => ({ ...prev, logoDataUrl: String(reader.result || "") }));
-    };
-    reader.readAsDataURL(file);
-  }
 
   async function handleSaveGeneral(e: React.FormEvent) {
     e.preventDefault();
@@ -264,11 +246,11 @@ export default function AdminSettingsPage() {
       <PwaInstallBanner />
 
       <div className="grid-2">
-        {/* General Settings */}
+        {/* General Settings (Operational only — White-Label branding & theme locked to /master) */}
         <form className="card stack-md" onSubmit={handleSaveGeneral}>
           <div className="flex-row">
             <Settings size={17} />
-            <h2 className="card-title">Identidade, Logo e Política LGPD</h2>
+            <h2 className="card-title">Operação e Acesso Administrativo</h2>
           </div>
 
           <div
@@ -281,48 +263,20 @@ export default function AdminSettingsPage() {
             }}
           >
             <div className="flex-row">
-              <BrandMark logoDataUrl={generalForm.logoDataUrl} size={48} />
+              <BrandMark logoDataUrl={generalForm.logoDataUrl} size={46} />
               <div>
-                <div className="fw-700 text-sm">Logotipo da Empresa</div>
+                <div className="fw-700 text-sm">{generalForm.companyName}</div>
                 <div className="text-xs text-muted">
-                  PNG, JPG, WebP ou SVG (até 320 KB). Exibido na Home, Painel e Portal.
+                  Identidade visual, CNPJ, logotipo e tema são gerenciados pelo suporte de
+                  implantação.
                 </div>
               </div>
-            </div>
-            <div className="flex-row">
-              <label className="btn btn-secondary btn-sm">
-                <Upload size={13} /> Enviar Logo
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={(e) => handleLogoFile(e.target.files?.[0] || null)}
-                />
-              </label>
-              {generalForm.logoDataUrl && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setGeneralForm((prev) => ({ ...prev, logoDataUrl: "" }))}
-                >
-                  Remover
-                </button>
-              )}
             </div>
           </div>
 
           <div className="form-grid">
-            <div className="form-field full">
-              <label className="form-label">Nome da Operação / Empresa</label>
-              <input
-                className="form-input"
-                value={generalForm.companyName}
-                onChange={(e) => setGeneralForm({ ...generalForm, companyName: e.target.value })}
-                required
-              />
-            </div>
             <div className="form-field">
-              <label className="form-label">Nome do Gestor / Credor</label>
+              <label className="form-label">Nome do Gestor / Responsável</label>
               <input
                 className="form-input"
                 value={generalForm.ownerName}
@@ -362,24 +316,10 @@ export default function AdminSettingsPage() {
                 placeholder="Deixe vazio para manter atual"
               />
             </div>
-            <div className="form-field full">
-              <label className="form-label">
-                Texto personalizado da Política de Privacidade / LGPD (opcional)
-              </label>
-              <textarea
-                className="form-textarea"
-                style={{ minHeight: 74 }}
-                value={generalForm.privacyPolicyText}
-                onChange={(e) =>
-                  setGeneralForm({ ...generalForm, privacyPolicyText: e.target.value })
-                }
-                placeholder="Deixe em branco para usar o texto-modelo LGPD (Lei nº 13.709/2018) já incluído na pré-análise."
-              />
-            </div>
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button type="submit" className="btn btn-primary" disabled={savingGeneral}>
-              <Save size={15} /> {savingGeneral ? "Salvando..." : "Salvar Geral"}
+              <Save size={15} /> {savingGeneral ? "Salvando..." : "Salvar Operação"}
             </button>
           </div>
         </form>

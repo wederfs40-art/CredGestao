@@ -36,9 +36,12 @@ import PwaInstallBanner from "../components/PwaInstallBanner";
 import PixModal from "../components/PixModal";
 import SignaturePadModal from "../components/SignaturePadModal";
 import BrandMark from "../components/BrandMark";
+import ThemeToggleButton from "../components/ThemeToggleButton";
+import { useBranding } from "../lib/theme";
 
 export default function ClientPortalPage() {
   const { token = "" } = useParams<{ token: string }>();
+  const { branding, activeLogo } = useBranding();
   const [info, setInfo] = useState<{
     firstName: string;
     companyName: string;
@@ -330,13 +333,17 @@ export default function ClientPortalPage() {
         {/* PWA Install Banner */}
         <PwaInstallBanner compact />
 
-        {/* Nubank-style Purple Hero Balance Card */}
+        {/* Hero Balance Card */}
         <div className="portal-hero stack-md">
           <div className="flex-between flex-wrap" style={{ position: "relative", zIndex: 1 }}>
             <div className="flex-row">
-              <BrandMark logoDataUrl={company.logoDataUrl || info?.logoDataUrl} inverse />
+              <BrandMark
+                logoDataUrl={activeLogo || company.logoDataUrl || info?.logoDataUrl}
+                label={branding.brandInitials}
+                inverse
+              />
               <div>
-                <div style={{ fontSize: 12, opacity: 0.8 }}>{company.companyName}</div>
+                <div style={{ fontSize: 12, opacity: 0.8 }}>{branding.tradeName || company.companyName}</div>
                 <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: "-0.03em" }}>
                   Olá, {client.full_name}
                 </h1>
@@ -347,6 +354,7 @@ export default function ClientPortalPage() {
             </div>
 
             <div className="flex-row flex-wrap">
+              <ThemeToggleButton inverse />
               <button
                 type="button"
                 className="portal-eye-btn"

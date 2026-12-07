@@ -21,6 +21,8 @@ import {
 } from "../lib/api";
 import LoanSimulator from "../components/LoanSimulator";
 import BrandMark from "../components/BrandMark";
+import ThemeToggleButton from "../components/ThemeToggleButton";
+import { useBranding } from "../lib/theme";
 
 interface UploadedDoc {
   id: number;
@@ -40,6 +42,7 @@ const STEPS = [
 
 export default function PreAnalysisPublicPage() {
   const { token } = useParams<{ token?: string }>();
+  const { branding, activeLogo } = useBranding();
   const [searchParams] = useSearchParams();
   const initialAmountParam = searchParams.get("amount") || "";
   const initialMonthsParam = searchParams.get("months") || "6";
@@ -383,15 +386,22 @@ export default function PreAnalysisPublicPage() {
       <div className="public-container">
         <div className="flex-between" style={{ marginBottom: 20 }}>
           <Link to="/" className="flex-row">
-            <BrandMark logoDataUrl={logoDataUrl} />
+            <BrandMark logoDataUrl={activeLogo || logoDataUrl} label={branding.brandInitials} />
             <div>
-              <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.025em" }}>{companyName}</div>
-              <div className="text-xs text-muted">Pré-Análise Digital de Crédito com KYC</div>
+              <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.025em" }}>
+                {branding.tradeName || companyName}
+              </div>
+              <div className="text-xs text-muted">
+                {branding.tagline || "Pré-Análise Digital de Crédito com KYC"}
+              </div>
             </div>
           </Link>
-          <Link to="/" className="btn btn-ghost btn-sm">
-            ← Voltar ao início
-          </Link>
+          <div className="flex-row">
+            <ThemeToggleButton />
+            <Link to="/" className="btn btn-ghost btn-sm">
+              ← Voltar ao início
+            </Link>
+          </div>
         </div>
 
         <header style={{ marginBottom: 24 }}>

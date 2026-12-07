@@ -94,8 +94,17 @@ export function getBearerToken(req: Request): string | null {
 export function requireAdmin(req: Request): Response | null {
   const token = getBearerToken(req);
   const payload = verifyToken<{ role?: string }>(token);
-  if (!payload || payload.role !== "admin") {
+  if (!payload || (payload.role !== "admin" && payload.role !== "master")) {
     return errorJson("Acesso administrativo não autorizado. Faça login novamente.", 401);
+  }
+  return null;
+}
+
+export function requireMaster(req: Request): Response | null {
+  const token = getBearerToken(req);
+  const payload = verifyToken<{ role?: string }>(token);
+  if (!payload || payload.role !== "master") {
+    return errorJson("Acesso restrito ao Painel Master (exclusivo dos administradores da plataforma).", 401);
   }
   return null;
 }
