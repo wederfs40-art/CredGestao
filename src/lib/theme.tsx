@@ -1,6 +1,65 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { apiFetch } from "./api";
 
+export type LayoutVariant =
+  | "nufacil_split"
+  | "banco_editorial"
+  | "fintech_compact"
+  | "private_executive"
+  | "app_modern";
+
+export interface LayoutOption {
+  id: LayoutVariant;
+  name: string;
+  tag: string;
+  description: string;
+  homeSummary: string;
+  adminSummary: string;
+}
+
+export const LAYOUT_VARIANTS: LayoutOption[] = [
+  {
+    id: "nufacil_split",
+    name: "1. NuFácil Clássico",
+    tag: "Split + Sidebar",
+    description: "Hero em 2 colunas com simulador à direita e painel administrativo clássico.",
+    homeSummary: "Texto à esquerda + Simulador flutuante à direita",
+    adminSummary: "Sidebar fixa à esquerda + topbar limpa",
+  },
+  {
+    id: "banco_editorial",
+    name: "2. Editorial Full-Banner",
+    tag: "Banner + Top Nav",
+    description: "Hero impactante na cor da marca em tela cheia e painel SaaS com menu superior horizontal.",
+    homeSummary: "Banner colorido centralizado + simulador sobreposto",
+    adminSummary: "Menu superior horizontal (sem sidebar lateral)",
+  },
+  {
+    id: "fintech_compact",
+    name: "3. Conversão Direta",
+    tag: "Simulador Full + Compacto",
+    description: "Foco imediato em simulação centralizada estilo Fácil.com.br com barra lateral estreita.",
+    homeSummary: "Simulador em destaque central + passos compactos",
+    adminSummary: "Sidebar compacta com foco total no conteúdo",
+  },
+  {
+    id: "private_executive",
+    name: "4. Private Executivo",
+    tag: "Invertido + Sidebar Direita",
+    description: "Arquitetura diferenciada com simulador à esquerda na Home e sidebar à direita no painel.",
+    homeSummary: "Simulador à esquerda + vitrine editorial à direita",
+    adminSummary: "Sidebar executiva à direita + área principal à esquerda",
+  },
+  {
+    id: "app_modern",
+    name: "5. Super-App Flutuante",
+    tag: "Cards Flutuantes",
+    description: "Visual moderno estilo aplicativo nativo com navbar pill e sidebar flutuante em card.",
+    homeSummary: "Navbar flutuante + hero em container arredondado",
+    adminSummary: "Sidebar flutuante em card destacado + topbar leve",
+  },
+];
+
 export interface TenantBranding {
   tradeName: string;
   legalName: string;
@@ -14,6 +73,7 @@ export interface TenantBranding {
   logoDataUrl: string;
   logoDarkDataUrl: string;
   themePreset: string;
+  layoutVariant: LayoutVariant;
   colorMode: "light" | "dark";
   primaryColor: string;
   accentColor: string;
@@ -114,6 +174,7 @@ export const DEFAULT_TENANT_BRANDING: TenantBranding = {
   logoDataUrl: "",
   logoDarkDataUrl: "",
   themePreset: "nufacil_light",
+  layoutVariant: "nufacil_split",
   colorMode: "light",
   primaryColor: "#820AD1",
   accentColor: "#00B67A",
@@ -159,6 +220,7 @@ export function applyThemeToDocument(
   const aRgb = hexToRgb(accent);
 
   root.setAttribute("data-theme", effectiveMode);
+  root.setAttribute("data-layout", branding.layoutVariant || "nufacil_split");
   root.setAttribute("data-radius", branding.borderStyle || "pill");
   root.setAttribute("data-sidebar", branding.sidebarStyle || "clean");
 

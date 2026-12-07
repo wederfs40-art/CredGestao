@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   KeyRound,
+  LayoutTemplate,
   Lock,
   LogOut,
   Moon,
@@ -26,12 +27,100 @@ import {
 import {
   applyThemeToDocument,
   DEFAULT_TENANT_BRANDING,
+  LAYOUT_VARIANTS,
+  LayoutVariant,
   TenantBranding,
   THEME_PRESETS,
   ThemePreset,
   useBranding,
 } from "../lib/theme";
 import BrandMark from "../components/BrandMark";
+import DeveloperCredits from "../components/DeveloperCredits";
+
+function LayoutWireframe({ id }: { id: LayoutVariant }) {
+  if (id === "banco_editorial") {
+    return (
+      <div className="layout-wireframe col" aria-hidden="true">
+        <div className="wf-bar" />
+        <div className="wf-main">
+          <div className="wf-line brand" style={{ margin: "0 auto", width: "56%" }} />
+          <div className="wf-blocks">
+            <div className="wf-box" />
+            <div className="wf-box accent" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (id === "fintech_compact") {
+    return (
+      <div className="layout-wireframe" aria-hidden="true">
+        <div className="wf-side narrow">
+          <div className="wf-line brand" />
+          <div className="wf-line" />
+          <div className="wf-line" />
+        </div>
+        <div className="wf-main">
+          <div className="wf-line brand" style={{ width: "45%", margin: "0 auto" }} />
+          <div className="wf-box accent" style={{ flex: 1 }} />
+        </div>
+      </div>
+    );
+  }
+  if (id === "private_executive") {
+    return (
+      <div className="layout-wireframe" aria-hidden="true">
+        <div className="wf-main">
+          <div className="wf-line brand" />
+          <div className="wf-blocks">
+            <div className="wf-box accent" />
+            <div className="wf-box" />
+          </div>
+        </div>
+        <div className="wf-side">
+          <div className="wf-line brand" />
+          <div className="wf-line" />
+          <div className="wf-line" />
+        </div>
+      </div>
+    );
+  }
+  if (id === "app_modern") {
+    return (
+      <div className="layout-wireframe" aria-hidden="true">
+        <div className="wf-side floating">
+          <div className="wf-line brand" />
+          <div className="wf-line" />
+          <div className="wf-line" />
+        </div>
+        <div className="wf-main">
+          <div className="wf-box" style={{ height: 12, borderRadius: 99 }} />
+          <div className="wf-blocks">
+            <div className="wf-box" />
+            <div className="wf-box accent" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  // Default: nufacil_split
+  return (
+    <div className="layout-wireframe" aria-hidden="true">
+      <div className="wf-side">
+        <div className="wf-line brand" />
+        <div className="wf-line" />
+        <div className="wf-line" />
+      </div>
+      <div className="wf-main">
+        <div className="wf-line brand" />
+        <div className="wf-blocks">
+          <div className="wf-box" />
+          <div className="wf-box accent" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function MasterPanelPage() {
   const { setBrandingLocal, refreshBranding } = useBranding();
@@ -87,12 +176,13 @@ export default function MasterPanelPage() {
     loadMasterData();
   }, []);
 
-  // Live preview: immediately reflect theme edits on the page while editing in Master Panel!
+  // Live preview: immediately reflect layout & theme edits on the page while editing in Master Panel!
   useEffect(() => {
     if (!authenticated) return;
     applyThemeToDocument(form, form.colorMode);
   }, [
     authenticated,
+    form.layoutVariant,
     form.colorMode,
     form.primaryColor,
     form.accentColor,
@@ -238,7 +328,7 @@ export default function MasterPanelPage() {
                 <span className="auth-highlight-dot">
                   <CheckCircle2 size={15} />
                 </span>
-                6 temas prontos + Dark Mode + cores e estilo livres
+                5 layouts estruturais + 6 temas + Dark Mode e cores livres
               </div>
               <div className="auth-highlight-item">
                 <span className="auth-highlight-dot">
@@ -310,6 +400,8 @@ export default function MasterPanelPage() {
                 de ambiente <code className="mono">MASTER_PASSWORD</code>).
               </span>
             </div>
+
+            <DeveloperCredits variant="subtle" />
           </div>
         </div>
       </div>
@@ -334,7 +426,7 @@ export default function MasterPanelPage() {
               <div>
                 <div className="flex-row flex-wrap" style={{ gap: 8 }}>
                   <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: "-0.03em" }}>
-                    Painel Master — White-Label &amp; Temas
+                    Painel Master — White-Label, Layouts &amp; Temas
                   </h1>
                   <span
                     className={`badge ${
@@ -383,7 +475,7 @@ export default function MasterPanelPage() {
               onClick={() => setTab("tema")}
             >
               <Palette size={14} style={{ verticalAlign: "-2px", marginRight: 6 }} />
-              2. Temas, Cores &amp; Dark Mode
+              2. Layouts (5), Temas &amp; Dark Mode
             </button>
             <button
               type="button"
@@ -606,9 +698,61 @@ export default function MasterPanelPage() {
               </div>
             )}
 
-            {/* TAB 2: THEME ENGINE (PRESETS + CUSTOM COLORS + DARK MODE) */}
+            {/* TAB 2: 5 STRUCTURAL LAYOUTS + THEME ENGINE (PRESETS + CUSTOM COLORS + DARK MODE) */}
             {tab === "tema" && (
               <div className="stack-lg">
+                {/* 5 Distinct Structural Layouts */}
+                <div className="card stack-md">
+                  <div className="flex-between flex-wrap">
+                    <div>
+                      <h2 className="card-title flex-row">
+                        <LayoutTemplate size={18} style={{ color: "var(--brand-primary)" }} />
+                        Layout Estrutural da Plataforma (5 modelos diferenciados)
+                      </h2>
+                      <p className="text-xs text-muted" style={{ margin: "4px 0 0" }}>
+                        Permite entregar arquiteturas visuais completamente distintas entre o Cliente
+                        A e o Cliente B (altera a estrutura da Home pública e a navegação do Painel
+                        Administrativo).
+                      </p>
+                    </div>
+                    <span className="badge badge-info">
+                      Ativo:{" "}
+                      {LAYOUT_VARIANTS.find((l) => l.id === form.layoutVariant)?.name ||
+                        "1. NuFácil Clássico"}
+                    </span>
+                  </div>
+
+                  <div className="layout-picker-grid">
+                    {LAYOUT_VARIANTS.map((layout) => (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        className={`theme-preset-card ${form.layoutVariant === layout.id ? "selected" : ""}`}
+                        onClick={() => setForm({ ...form, layoutVariant: layout.id })}
+                      >
+                        <LayoutWireframe id={layout.id} />
+                        <div className="fw-700 text-sm" style={{ marginBottom: 4 }}>
+                          {layout.name}
+                        </div>
+                        <span
+                          className="badge badge-neutral"
+                          style={{ fontSize: 10.5, marginBottom: 6 }}
+                        >
+                          {layout.tag}
+                        </span>
+                        <div className="text-xs text-muted" style={{ lineHeight: 1.4 }}>
+                          <div>
+                            <strong>Home:</strong> {layout.homeSummary}
+                          </div>
+                          <div style={{ marginTop: 2 }}>
+                            <strong>Admin:</strong> {layout.adminSummary}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="card stack-md">
                   <div className="flex-between flex-wrap">
                     <div>
@@ -968,8 +1112,8 @@ export default function MasterPanelPage() {
             {/* Save Bar */}
             <div className="card flex-between flex-wrap" style={{ padding: "16px 24px" }}>
               <div className="text-sm text-secondary">
-                Todas as alterações de marca, CNPJ, logo e tema entram em vigor imediatamente para
-                toda a plataforma.
+                Todas as alterações de marca, CNPJ, logo, layout estrutural e tema entram em vigor
+                imediatamente para toda a plataforma.
               </div>
               <button type="submit" className="btn btn-primary btn-lg" disabled={saving}>
                 <Save size={16} />{" "}
@@ -978,6 +1122,8 @@ export default function MasterPanelPage() {
             </div>
           </form>
         </div>
+
+        <DeveloperCredits variant="subtle" />
 
         {toast && <div className="toast">{toast}</div>}
       </div>

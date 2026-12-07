@@ -17,6 +17,7 @@ import {
 import { apiFetch, clearAdminToken, getAdminToken, setAdminToken } from "../lib/api";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
+import DeveloperCredits from "../components/DeveloperCredits";
 import { useBranding } from "../lib/theme";
 
 interface AdminContextValue {
@@ -252,6 +253,7 @@ export default function AdminLayout() {
                 Formulário de Pré-Análise →
               </Link>
             </div>
+            <DeveloperCredits variant="subtle" />
           </div>
         </div>
       </div>
@@ -362,6 +364,8 @@ export default function AdminLayout() {
           <main className="page-content">
             <Outlet />
           </main>
+
+          <DeveloperCredits variant="bar" />
         </div>
 
         {toast && <div className="toast">{toast}</div>}

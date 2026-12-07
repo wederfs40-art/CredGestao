@@ -1905,3 +1905,456 @@ textarea {
   margin-bottom: 10px;
   border: 1px solid rgba(128, 128, 148, 0.22);
 }
+
+/* ============================================================
+   5 DISTINCT STRUCTURAL LAYOUTS ([data-layout="..."])
+   Configurable exclusively via /master White-Label panel
+   ============================================================ */
+
+/* --- Layout 2: Editorial Full-Banner (Banner + Horizontal Top Nav) --- */
+[data-layout="banco_editorial"] .lp-hero {
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-deep) 100%);
+  color: #ffffff;
+  padding: 64px 24px 76px;
+  border-bottom: none;
+}
+
+[data-layout="banco_editorial"] .lp-hero-inner {
+  grid-template-columns: 1fr;
+  max-width: 820px;
+  text-align: center;
+  gap: 36px;
+}
+
+[data-layout="banco_editorial"] .lp-hero-title {
+  color: #ffffff;
+}
+
+[data-layout="banco_editorial"] .lp-hero-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 620px;
+}
+
+[data-layout="banco_editorial"] .lp-hero-actions {
+  justify-content: center;
+}
+
+[data-layout="banco_editorial"] .lp-hero .btn-primary {
+  background: #ffffff;
+  color: var(--brand-primary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+[data-layout="banco_editorial"] .lp-hero .btn-secondary {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+[data-layout="banco_editorial"] .lp-hero .btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+[data-layout="banco_editorial"] .lp-trust-row {
+  justify-content: center;
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+[data-layout="banco_editorial"] .lp-trust-item {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+[data-layout="banco_editorial"] .lp-hero-sim {
+  text-align: left;
+  color: var(--ink-primary);
+}
+
+[data-layout="banco_editorial"] .lp-section-header {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+@media (min-width: 861px) {
+  [data-layout="banco_editorial"] .admin-shell {
+    flex-direction: column;
+  }
+
+  [data-layout="banco_editorial"] .sidebar {
+    width: 100%;
+    height: auto;
+    position: sticky;
+    top: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 28px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  [data-layout="banco_editorial"] .sidebar-brand {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  [data-layout="banco_editorial"] .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  [data-layout="banco_editorial"] .sidebar-nav .nav-link {
+    padding: 8px 13px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  [data-layout="banco_editorial"] .sidebar-footer {
+    border-top: none;
+    padding-top: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  [data-layout="banco_editorial"] .sidebar-footer .nav-link {
+    padding: 7px 10px;
+    white-space: nowrap;
+    width: auto !important;
+  }
+
+  [data-layout="banco_editorial"] .topbar {
+    position: static;
+    padding: 10px 28px;
+    background: var(--bg-subtle);
+  }
+}
+
+/* --- Layout 3: Conversão Direta (Centered Simulator + Compact Sidebar) --- */
+[data-layout="fintech_compact"] .lp-hero {
+  padding: 40px 24px 56px;
+}
+
+[data-layout="fintech_compact"] .lp-hero-inner {
+  grid-template-columns: 1fr;
+  max-width: 860px;
+  gap: 28px;
+  text-align: center;
+}
+
+[data-layout="fintech_compact"] .lp-hero-title {
+  font-size: clamp(30px, 3.8vw, 44px);
+  margin-bottom: 12px;
+}
+
+[data-layout="fintech_compact"] .lp-hero-subtitle {
+  margin: 0 auto 20px;
+  max-width: 600px;
+  font-size: 15.5px;
+}
+
+[data-layout="fintech_compact"] .lp-hero-actions,
+[data-layout="fintech_compact"] .lp-trust-row {
+  justify-content: center;
+}
+
+[data-layout="fintech_compact"] .lp-hero-sim {
+  text-align: left;
+}
+
+[data-layout="fintech_compact"] .lp-step-card {
+  border-left: 4px solid var(--brand-primary);
+  padding: 22px;
+}
+
+@media (min-width: 861px) {
+  [data-layout="fintech_compact"] .sidebar {
+    width: 218px;
+    padding: 18px 12px;
+  }
+
+  [data-layout="fintech_compact"] .sidebar-brand {
+    padding: 2px 6px 16px;
+    margin-bottom: 12px;
+  }
+
+  [data-layout="fintech_compact"] .nav-link {
+    padding: 9px 11px;
+    font-size: 12.5px;
+    gap: 9px;
+    border-radius: 10px;
+  }
+
+  [data-layout="fintech_compact"] .nav-link.active {
+    box-shadow: inset 3px 0 0 var(--brand-primary);
+  }
+
+  [data-layout="fintech_compact"] .page-content {
+    padding: 22px 26px;
+    max-width: 1480px;
+  }
+}
+
+/* --- Layout 4: Private Executivo (Reversed Hero + Right Executive Sidebar) --- */
+@media (min-width: 1041px) {
+  [data-layout="private_executive"] .lp-hero-sim {
+    order: -1;
+  }
+
+  [data-layout="private_executive"] .nu-showcase-grid .nu-card-stage {
+    order: 2;
+  }
+}
+
+[data-layout="private_executive"] .lp-step-card {
+  border-top: 3px solid var(--brand-primary);
+}
+
+[data-layout="private_executive"] .card {
+  border-top: 2px solid var(--brand-soft-border);
+}
+
+@media (min-width: 861px) {
+  [data-layout="private_executive"] .admin-shell {
+    flex-direction: row-reverse;
+  }
+
+  [data-layout="private_executive"] .sidebar {
+    border-right: none;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  [data-layout="private_executive"] .auth-split .auth-brand-panel {
+    order: 2;
+  }
+}
+
+/* --- Layout 5: Super-App Flutuante (Pill Nav + Floating Card Sidebar) --- */
+[data-layout="app_modern"] .lp-page {
+  background: var(--bg-canvas);
+}
+
+[data-layout="app_modern"] .lp-nav {
+  background: transparent;
+  border-bottom: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 14px 20px 0;
+}
+
+[data-layout="app_modern"] .lp-nav-inner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  padding: 10px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+[data-layout="app_modern"] .lp-hero {
+  background: transparent;
+  border-bottom: none;
+  padding: 22px 20px 44px;
+}
+
+[data-layout="app_modern"] .lp-hero-inner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 30px;
+  padding: 44px 40px;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 640px) {
+  [data-layout="app_modern"] .lp-nav-inner {
+    border-radius: 20px;
+    padding: 10px 14px;
+  }
+  [data-layout="app_modern"] .lp-hero-inner {
+    padding: 26px 20px;
+    border-radius: 22px;
+  }
+}
+
+@media (min-width: 861px) {
+  [data-layout="app_modern"] .sidebar {
+    margin: 16px 0 16px 16px;
+    height: calc(100vh - 32px);
+    top: 16px;
+    border-radius: 24px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-sm);
+  }
+
+  [data-layout="app_modern"] .topbar {
+    margin: 16px 24px 0;
+    top: 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-xs);
+  }
+
+  [data-layout="app_modern"] .page-content {
+    padding: 22px 24px 28px;
+  }
+}
+
+/* ============================================================
+   LAYOUT WIREFRAME PICKER (Master Panel Tab 2)
+   ============================================================ */
+.layout-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1120px) {
+  .layout-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .layout-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.layout-wireframe {
+  height: 76px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  padding: 7px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.layout-wireframe.col {
+  flex-direction: column;
+}
+
+.wf-side {
+  width: 26%;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-soft-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+}
+
+.wf-side.narrow {
+  width: 17%;
+}
+
+.wf-side.floating {
+  border-radius: 9px;
+  box-shadow: var(--shadow-xs);
+  background: var(--bg-surface);
+  border-color: var(--brand-primary);
+}
+
+.wf-bar {
+  height: 14px;
+  border-radius: 5px;
+  background: var(--brand-primary);
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.wf-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wf-line {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border-strong);
+}
+
+.wf-line.brand {
+  background: var(--brand-primary);
+  width: 70%;
+}
+
+.wf-blocks {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.wf-box {
+  border-radius: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.wf-box.accent {
+  background: var(--brand-mint-soft);
+  border-color: var(--brand-mint);
+}
+
+/* ============================================================
+   DEVELOPER COPYRIGHT & CREDITS FOOTER
+   ============================================================ */
+.dev-credits {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.dev-credits--bar {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--ink-muted);
+}
+
+.dev-credits--subtle {
+  padding: 14px 8px 4px;
+  color: var(--ink-muted);
+}
+
+.dev-credits--inverse {
+  padding: 10px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.dev-credits strong {
+  color: var(--ink-secondary);
+  font-weight: 700;
+}
+
+.dev-credits--inverse strong {
+  color: #ffffff;
+}
+
+.dev-credits-sep {
+  opacity: 0.5;
+}
+

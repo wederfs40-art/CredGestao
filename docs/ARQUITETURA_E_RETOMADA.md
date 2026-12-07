@@ -1,6 +1,6 @@
 # CredGestão — Documento de Arquitetura, Especificação e Retomada
 
-> Este documento consolida a arquitetura técnica atualizada, banco de dados, rotas de API, motor de Análise de Crédito Real (Fase 1), recursos de conformidade contratual/LGPD, integrações e roteiro de retomada da plataforma **CredGestão**.
+> Este documento consolida a arquitetura técnica atualizada, banco de dados (6 migrações), rotas de API, **Painel Master White-Label (`/master`) com 5 Layouts Estruturais e 6 Temas + Dark Mode**, motor de **Análise de Crédito Real (Fase 1)**, recursos de conformidade contratual/LGPD, integrações e roteiro de retomada da plataforma **CredGestão**.
 
 ---
 
@@ -12,7 +12,8 @@
 | **Site Netlify (staging/referência)** | `https://credgestao-credito.netlify.app` (`siteId`: `20057d77-1b58-498c-af2c-6887a9e2ab04`) |
 | **Time Netlify** | `weder-silva-208zdoc` (plano Free — deploys remotos pausados quando créditos gratuitos atingem o limite; desenvolvimento local ilimitado via `npm run dev`) |
 | **Desenvolvimento Local** | Funciona em qualquer máquina/pasta (`C:\Users\Silvio\CredGestao`, `C:\Users\Weder\CredGestao`, Linux ou Mac) sem dependência de caminho absoluto |
-| **Painel Admin** | `/admin` (senha inicial: `admin123`) |
+| **Painel Master (Exclusivo Sócios)** | `/master` (senha inicial dev: `master2026` ou variável `MASTER_PASSWORD`) |
+| **Painel Admin (Cliente)** | `/admin` (senha inicial: `admin123`) |
 | **Home + Simulador** | `/` |
 | **Pré-Análise Pública** | `/pre-analise` e `/pre-analise/:token` |
 | **Portal do Cliente (Demo)** | `/cliente/cli-carlos-mendes-8f2a` (CPF `111.222.333-44` / PIN `482910`) |
@@ -23,16 +24,18 @@
 
 ```mermaid
 flowchart LR
-  Lead["Interessado (Celular/Web)"] --> Home["/ (Home NuFácil + Simulador)"]
+  Master["Proprietários / Implantação"] --> MasterUI["/master (White-Label + 5 Layouts + Temas + Licença)"]
+  Lead["Interessado (Celular/Web)"] --> Home["/ (Home Dinâmica + Simulador)"]
   Home --> PreForm["/pre-analise (6 Etapas + KYC + LGPD)"]
   Cliente["Cliente Ativo (PWA/Web)"] --> Portal["/cliente/:token (CPF + PIN + Olhinho + Assinatura + PIX)"]
-  Admin["Gestor de Crédito"] --> Panel["/admin (KPIs + Análise Real + Score + Contratos + Cobranças)"]
+  Admin["Gestor da Empresa Cliente"] --> Panel["/admin (KPIs + Análise Real + Score + Contratos + Cobranças)"]
 
-  PreForm --> API["Netlify Functions v2 (.mts)"]
+  MasterUI --> API["Netlify Functions v2 (.mts)"]
+  PreForm --> API
   Portal --> API
   Panel --> API
 
-  API --> DB["PostgreSQL (@netlify/database)"]
+  API --> DB["PostgreSQL (@netlify/database — 6 migrações)"]
   API --> Blobs["Armazenamento Privado (@netlify/blobs)"]
   API --> WA["WhatsApp (wa.me / Evolution / Z-API / Meta)"]
   API --> PIX["PIX (EMV Bacen / Asaas / Woovi / Mercado Pago)"]
@@ -47,13 +50,32 @@ flowchart LR
 
 ---
 
-## 3. Identidade Visual — Design System NuFácil
+## 3. Motor White-Label, 5 Layouts Estruturais e Temas (`/master`)
 
-Implementado em `src/index.css` (Vanilla CSS):
-- **Paleta Light-First:** fundo `#F5F5F7`, superfícies brancas puras `#FFFFFF`, texto de alto contraste `#141418`.
-- **Cor Principal (Nubank DNA):** `#820AD1` (botões pill, sliders táteis, cabeçalho do portal do cliente, telas de login split, QR Code `#4C0677`).
-- **Cor de Acento Positivo (Fácil.com.br DNA):** `#00B67A` (sinais de aprovação, PIX, badges positivos, barras de progresso).
-- **White-Label:** componente `src/components/BrandMark.tsx` renderiza automaticamente o logotipo enviado pelo gestor em `/admin/configuracoes` em todas as telas públicas e privadas (com fallback para o monograma `CG`).
+Implementado em `netlify/functions/api-master.mts`, `src/lib/theme.tsx`, `src/pages/MasterPanelPage.tsx`, `src/components/ThemeToggleButton.tsx`, `src/components/BrandMark.tsx`, `src/components/DeveloperCredits.tsx` e `src/index.css`:
+
+### Isolamento Comercial
+- A rota **`/master`** não possui links visíveis em nenhuma tela pública ou do cliente (`/`, `/pre-analise`, `/cliente/*`, `/admin/*`).
+- Usa token HMAC-SHA256 separado (`role: "master"`, verificado por `requireMaster()` em `netlify/functions/lib/db.ts`), independente da senha do painel `/admin`.
+- Os campos de marca, nome do sistema/fantasia, CNPJ, razão social, logotipos, layout e tema ficam **bloqueados** em `/admin/configuracoes`, impedindo que o cliente final desconfigure a implantação.
+- Permite mudar o **Nome do Sistema** exibido em todas as telas (ex.: de *CredGestão* para *CredJá*, *FácilCred*, *Paulo Crédito*) mantendo o código-fonte e repositório sob o projeto **CredGestão**.
+
+### 5 Layouts Estruturais (`data-layout` no `<html>`)
+Persistidos dentro do JSONB `app_settings.branding.layoutVariant` (sem necessidade de nova migração SQL, com fallback seguro para `nufacil_split`):
+
+| ID (`layoutVariant`) | Nome | Home (`/`) | Painel Admin (`/admin`) |
+| --- | --- | --- | --- |
+| `nufacil_split` | **1. NuFácil Clássico** | Hero split 2 colunas (copy à esquerda, simulador à direita) | Sidebar fixa à esquerda (`272px`) + topbar frosted |
+| `banco_editorial` | **2. Editorial Full-Banner** | Banner colorido em degradê da marca + textos centralizados + simulador abaixo | **Menu superior horizontal** (desktop) + drawer mobile |
+| `fintech_compact` | **3. Conversão Direta** | Hero compacto centralizado com simulador full-width em destaque imediato | Sidebar estreita (`218px`) + conteúdo expandido (`1480px`) |
+| `private_executive` | **4. Private Executivo** | Simulador à esquerda + vitrine editorial à direita (ordem invertida) | **Sidebar executiva à direita** + login split invertido |
+| `app_modern` | **5. Super-App Flutuante** | Navbar pill flutuante + hero em container arredondado sobre canvas | **Sidebar flutuante em card** (`border-radius: 24px`) + topbar flutuante |
+
+### 6 Temas Prontos + Modo Dark + Cores Livres
+- **6 presets:** `nufacil_light`, `nufacil_dark`, `ocean_blue`, `emerald_private`, `obsidian_gold_dark`, `coral_fintech`.
+- **Variáveis CSS dinâmicas:** `applyThemeToDocument()` injeta `--brand-primary`, `--brand-primary-hover`, `--brand-deep`, `--brand-mint`, `--brand-soft`, `data-theme="light|dark"`, `data-layout="..."`, `data-radius="pill|modern|corporate"` e `data-sidebar="clean|branded"` em tempo real (com preview ao vivo dentro do `/master`).
+- **Controle de Licença (Cláusula 8.4):** alternando `licenseStatus` para `"suspensa"` no `/master`, `src/App.tsx` bloqueia automaticamente rotas públicas e do cliente exibindo tela de regularização com botão de WhatsApp do suporte técnico, mantendo `/master` sempre acessível para reativação imediata.
+- **Créditos Oficiais:** componente `src/components/DeveloperCredits.tsx` exibido nos rodapés do sistema com: *Todos os direitos reservados • Desenvolvido por: Weder F. da Silva*.
 
 ---
 
@@ -88,27 +110,32 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 
 ## 5. Conformidade Contratual, LGPD e CDC
 
-- **LGPD na Pré-Análise (Cláusula 11.5):** checkbox obrigatório na Etapa 6 + modal com texto-modelo da Política de Privacidade (customizável em Configurações). O backend valida `lgpdAccepted: true` e registra `lgpd_accepted`, `lgpd_accepted_at` e `lgpd_ip`.
+- **LGPD na Pré-Análise (Cláusula 11.5):** checkbox obrigatório na Etapa 6 + modal com texto-modelo da Política de Privacidade (customizável em `/master`). O backend valida `lgpdAccepted: true` e registra `lgpd_accepted`, `lgpd_accepted_at` e `lgpd_ip`.
 - **Trava de Horário Comercial CDC (Parte 3C / Cláusula 12.2):** `checkBusinessHoursBrt()` em `netlify/functions/lib/collections.ts` bloqueia disparos em lote fora do intervalo configurado em Brasília (padrão `08h` às `18h` BRT, sem fins de semana).
 - **Notificação de Nova Ficha ao Gestor (Parte 3E):** `notifyAdminNewPreAnalysis()` envia aviso automático no WhatsApp do gestor (quando configurado provedor API) a cada ficha enviada.
+- **Suspensão por Inadimplência (Cláusula 8.4):** controle de licença no `/master` preserva 100% do banco de dados enquanto bloqueia o acesso até regularização.
 - **Portabilidade / Backup Completo (Cláusula 8.6):** `GET /api/admin/backup` exporta todas as tabelas operacionais em `.json` (mascarando a senha administrativa).
-- **Reset de Dados Demo:** `POST /api/admin/clear-demo-data` limpa apenas os registros operacionais/demo mediante confirmação `LIMPAR`, mantendo configurações, logo e régua de 6 etapas.
+- **Reset de Dados Demo:** `POST /api/admin/clear-demo-data` limpa apenas os registros operacionais/demo mediante confirmação `LIMPAR`, mantendo configurações, branding White-Label e régua de 6 etapas.
 
 ---
 
 ## 6. Roteiro de Testes Ponta a Ponta (Local)
 
-1. Suba o servidor na **Janela 1** (`npm run dev`) e garanta que as 5 migrações estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
-2. Abra `/` → simule um valor/prazo → clique em **Continuar com esta simulação** → verifique o preenchimento automático em `/pre-analise`.
-3. Preencha as 6 etapas, teste busca de CEP, marque **Possui veículo** (placa opcional), marque o **Termo LGPD** e envie → confirme a tela de protocolo `PRE-...`.
-4. Entre em `/admin` (`admin123`) → **Pré-Análises & Relatórios** → clique em **Relatório** na ficha enviada:
+1. Suba o servidor na **Janela 1** (`npm run dev`) dentro da pasta `CredGestao` e garanta que as **6 migrações** estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
+2. Acesse **`/master`** (`master2026`):
+   - Aba 1: altere o Nome do Sistema (ex.: `CredJá`), CNPJ e envie logotipo;
+   - Aba 2: teste cada um dos **5 Layouts Estruturais**, alterne entre **Modo Claro e Dark Mode** e teste os **6 temas prontos**;
+   - Clique em **Salvar e Publicar Identidade** e abra **Ver Site** (`/`) e **Ver Painel Cliente** (`/admin`) para validar a mudança estrutural e visual completa.
+3. Abra `/` → simule um valor/prazo → clique em **Continuar com esta simulação** → verifique o preenchimento automático em `/pre-analise`.
+4. Preencha as 6 etapas, teste busca de CEP, marque **Possui veículo** (placa opcional), marque o **Termo LGPD** e envie → confirme a tela de protocolo `PRE-...`.
+5. Entre em `/admin` (`admin123`) → **Pré-Análises & Relatórios** → clique em **Relatório** na ficha enviada:
    - Execute **Consultar Bureau (CPF)**, **Auditar Docs IA** e **Consultar FIPE**;
    - Baixe o **PDF** do relatório;
    - Clique em **Aprovar** com criação de contrato.
-5. Na ficha do cliente recém-criado, copie o **Link Exclusivo** e o **PIN**, abra em aba anônima e teste:
-   - Login CPF + PIN, botão **olhinho 👁**, **Assinar Contrato na Tela (SHA-256)**, download do PDF assinado e botão **Pagar com PIX**.
-6. Volte ao `/admin` → registre o pagamento de uma parcela → valide atualização imediata no Portal do Cliente e saída automática da fila em `/admin/cobrancas`.
-7. Em `/admin/configuracoes`, teste envio de **Logotipo**, download do **Backup `.json`** e configuração de provedores.
+6. Na ficha do cliente recém-criado, copie o **Link Exclusivo** e o **PIN**, abra em aba anônima e teste:
+   - Login CPF + PIN, botão **olhinho**, **Assinar Contrato na Tela (SHA-256)**, download do PDF assinado e botão **Pagar com PIX**.
+7. Volte ao `/admin` → registre o pagamento de uma parcela → valide atualização imediata no Portal do Cliente e saída automática da fila em `/admin/cobrancas`.
+8. Em `/admin/configuracoes`, valide que os campos White-Label exibem aviso de controle exclusivo e teste o download do **Backup `.json`**.
 
 ---
 
@@ -119,3 +146,8 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 - [ ] **Fase 3 Análise Real:** Biometria / Face Match automático (selfie KYC vs. RG/CNH via AWS Rekognition / Caf / Datavalid).
 - [ ] **Relatórios Financeiros:** fluxo de caixa mensal, DRE de juros recebidos vs. capital girado e exportação Excel/CSV.
 - [ ] **Multi-operadores (se contratado):** perfis Admin vs. Operador/Cobrador com controle de permissões e comissão.
+
+---
+
+> **Histórico Completo do Projeto:** consulte [`docs/HISTORICO_CONVERSA.md`](./HISTORICO_CONVERSA.md).  
+> **Todos os direitos reservados • Desenvolvido por: Weder F. da Silva**

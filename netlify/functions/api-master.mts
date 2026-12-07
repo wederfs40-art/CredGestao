@@ -9,6 +9,25 @@ import {
   signToken,
 } from "./lib/db.ts";
 
+export type LayoutVariant =
+  | "nufacil_split"
+  | "banco_editorial"
+  | "fintech_compact"
+  | "private_executive"
+  | "app_modern";
+
+const VALID_LAYOUTS: LayoutVariant[] = [
+  "nufacil_split",
+  "banco_editorial",
+  "fintech_compact",
+  "private_executive",
+  "app_modern",
+];
+
+function sanitizeLayout(val: unknown): LayoutVariant {
+  return VALID_LAYOUTS.includes(val as LayoutVariant) ? (val as LayoutVariant) : "nufacil_split";
+}
+
 export interface BrandingConfig {
   tradeName: string;
   legalName: string;
@@ -22,6 +41,7 @@ export interface BrandingConfig {
   logoDataUrl: string;
   logoDarkDataUrl: string;
   themePreset: string;
+  layoutVariant: LayoutVariant;
   colorMode: "light" | "dark";
   primaryColor: string;
   accentColor: string;
@@ -48,6 +68,7 @@ export const DEFAULT_BRANDING: BrandingConfig = {
   logoDataUrl: "",
   logoDarkDataUrl: "",
   themePreset: "nufacil_light",
+  layoutVariant: "nufacil_split",
   colorMode: "light",
   primaryColor: "#820AD1",
   accentColor: "#00B67A",
@@ -99,6 +120,7 @@ async function loadMergedBranding(): Promise<BrandingConfig> {
     logoDataUrl,
     logoDarkDataUrl: String(b.logoDarkDataUrl || ""),
     themePreset: String(b.themePreset || DEFAULT_BRANDING.themePreset),
+    layoutVariant: sanitizeLayout(b.layoutVariant),
     colorMode: b.colorMode === "dark" ? "dark" : "light",
     primaryColor: sanitizeHex(b.primaryColor, DEFAULT_BRANDING.primaryColor),
     accentColor: sanitizeHex(b.accentColor, DEFAULT_BRANDING.accentColor),
@@ -204,6 +226,7 @@ export default async (req: Request, _context: Context) => {
             ? String(b.logoDarkDataUrl || "").slice(0, 450_000)
             : current.logoDarkDataUrl,
         themePreset: String(b.themePreset ?? current.themePreset),
+        layoutVariant: sanitizeLayout(b.layoutVariant ?? current.layoutVariant),
         colorMode: b.colorMode === "dark" ? "dark" : "light",
         primaryColor: sanitizeHex(b.primaryColor ?? current.primaryColor, DEFAULT_BRANDING.primaryColor),
         accentColor: sanitizeHex(b.accentColor ?? current.accentColor, DEFAULT_BRANDING.accentColor),

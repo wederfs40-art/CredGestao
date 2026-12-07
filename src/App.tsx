@@ -14,6 +14,7 @@ import HomePage from "./pages/HomePage";
 import MasterPanelPage from "./pages/MasterPanelPage";
 import { BrandingProvider, useBranding } from "./lib/theme";
 import { buildWhatsAppUrl } from "./lib/api";
+import DeveloperCredits from "./components/DeveloperCredits";
 
 function AppRoutes() {
   const { branding } = useBranding();
@@ -62,6 +63,7 @@ function AppRoutes() {
               </a>
             </div>
           )}
+          <DeveloperCredits variant="subtle" />
         </div>
       </div>
     );

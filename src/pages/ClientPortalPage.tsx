@@ -37,6 +37,7 @@ import PixModal from "../components/PixModal";
 import SignaturePadModal from "../components/SignaturePadModal";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
+import DeveloperCredits from "../components/DeveloperCredits";
 import { useBranding } from "../lib/theme";
 
 export default function ClientPortalPage() {
@@ -862,6 +863,8 @@ export default function ClientPortalPage() {
             </div>
           )}
         </div>
+
+        <DeveloperCredits variant="subtle" />
       </div>
 
       {/* Modals */}

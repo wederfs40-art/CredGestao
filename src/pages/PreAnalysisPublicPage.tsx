@@ -22,6 +22,7 @@ import {
 import LoanSimulator from "../components/LoanSimulator";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
+import DeveloperCredits from "../components/DeveloperCredits";
 import { useBranding } from "../lib/theme";
 
 interface UploadedDoc {
@@ -1208,6 +1209,8 @@ export default function PreAnalysisPublicPage() {
             )}
           </div>
         </form>
+
+        <DeveloperCredits variant="subtle" />
       </div>
 
       {/* LGPD Privacy Policy & Consent Modal (Contract Clause 11.5) */}

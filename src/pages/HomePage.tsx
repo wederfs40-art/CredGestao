@@ -13,6 +13,7 @@ import {
 import LoanSimulator from "../components/LoanSimulator";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
+import DeveloperCredits from "../components/DeveloperCredits";
 import { useBranding } from "../lib/theme";
 
 export default function HomePage() {
@@ -65,10 +66,10 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Hero Split — Nubank Editorial Clarity × Fácil.com.br Instant Simulator */}
+      {/* Hero Split — Adapts dynamically across the 5 White-Label structural layouts */}
       <section className="lp-hero" id="simulador">
         <div className="lp-hero-inner">
-          <div>
+          <div className="lp-hero-copy">
             <h1 className="lp-hero-title">
               Crédito pessoal simples, transparente e do seu jeito.
             </h1>
@@ -77,7 +78,7 @@ export default function HomePage() {
               contrato assinado e pagamento via PIX em um só lugar.
             </p>
 
-            <div className="flex-row flex-wrap" style={{ gap: 12 }}>
+            <div className="flex-row flex-wrap lp-hero-actions" style={{ gap: 12 }}>
               <Link to="/pre-analise" className="btn btn-primary btn-lg">
                 Fazer minha pré-análise <ArrowRight size={17} />
               </Link>
@@ -102,7 +103,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div>
+          <div className="lp-hero-sim">
             <LoanSimulator
               variant="hero"
               initialAmount={5000}
@@ -116,7 +117,7 @@ export default function HomePage() {
 
       {/* Como Funciona — 3 Passos Diretos (Fácil.com.br DNA) */}
       <section className="lp-section" id="como-funciona">
-        <div style={{ maxWidth: 620, marginBottom: 38 }}>
+        <div className="lp-section-header" style={{ maxWidth: 620, marginBottom: 38 }}>
           <div className="lp-kicker">Sem complicação</div>
           <h2 className="lp-heading">Do pedido ao dinheiro na conta em 3 passos simples.</h2>
           <p className="text-secondary" style={{ margin: 0, fontSize: 15.5 }}>
@@ -361,6 +362,7 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+      <DeveloperCredits variant="bar" />
     </div>
   );
 }
