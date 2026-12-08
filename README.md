@@ -2,7 +2,7 @@
 
 Plataforma fintech completa e **100% White-Label** para operações de crédito pessoal, preparada para implantação comercial em múltiplas empresas de crédito com identidade visual exclusiva (**Nome do Sistema/Fantasia, Razão Social, CNPJ, Logotipos Claro/Escuro, 5 Layouts Estruturais Diferenciados, 6 Temas Prontos + Modo Dark e Controle de Licença**) gerenciada exclusivamente pelo **Painel Master (`/master`)** restrito aos proprietários da plataforma.
 
-Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise de Crédito Real** (Bureau, IA Documental OCR e Tabela FIPE), área exclusiva do cliente com assinatura eletrônica SHA-256 e PIX automático, além de régua de cobrança pelo WhatsApp com trava de horário comercial (CDC).
+Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise de Crédito Real** (Bureau, IA Documental OCR e Tabela FIPE), **CRM de Reativação & Ofertas Pré-Aprovadas** com gatilhos psicológicos (E-mail HTML White-Label estilo Facio + WhatsApp), área exclusiva do cliente com assinatura eletrônica SHA-256 e PIX automático, além de régua de cobrança pelo WhatsApp com trava de horário comercial (CDC).
 
 ---
 
@@ -16,7 +16,7 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
 - [6. Estrutura do Projeto](#6-estrutura-do-projeto)
 - [7. Banco de Dados, Scripts `.sql` e Backups](#7-banco-de-dados-scripts-sql-e-backups)
 - [8. Mapa Completo de APIs](#8-mapa-completo-de-apis)
-- [9. Integrações Reais (WhatsApp, PIX, Bureau, IA e FIPE)](#9-integrações-reais-whatsapp-pix-bureau-ia-e-fipe)
+- [9. Integrações Reais (WhatsApp, E-mail, PIX, Bureau, IA e FIPE)](#9-integrações-reais-whatsapp-e-mail-pix-bureau-ia-e-fipe)
 - [10. Conformidade Contratual, LGPD e Entrega ao Cliente](#10-conformidade-contratual-lgpd-e-entrega-ao-cliente)
 - [11. Variáveis de Ambiente](#11-variáveis-de-ambiente)
 - [12. Migração Futura para VPS (Hostinger KVM 2)](#12-migração-futura-para-vps-hostinger-kvm-2)
@@ -28,7 +28,7 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
 
 - **Painel Master White-Label Exclusivo (`/master`)**: acesso restrito aos proprietários/desenvolvedores (não aparece nos menus do cliente) para personalizar Nome do Sistema (ex.: *CredJá*, *FácilCred*, *Paulo Crédito*), Razão Social, CNPJ, endereço, contatos, Logotipos (Modo Claro e Modo Escuro), **5 Layouts Estruturais**, **6 Temas Prontos + Dark Mode**, cores/bordas livres e **Controle de Licença Ativa/Suspensa (Cláusula 8.4)**.
 - **Home Institucional + Simulador Interativo (`/`)**: sliders táteis de valor (`R$ 500` a `R$ 50.000`) e prazo (`1` a `24 meses`), chips rápidos, alternância entre *Parcelas Fixas* e *Só Juros + Capital no Final*, cartão virtual e envio direto dos valores simulados para `/pre-analise`.
-- **Pré-Análise Digital em 6 Etapas + KYC + LGPD (`/pre-analise` e `/pre-analise/:token`)**: validação matemática de CPF, busca automática de endereço por CEP (ViaCEP), campo opcional de placa veicular, captura de **Selfie KYC** pela câmera ou upload, anexos de documentos, **Termo de Consentimento LGPD obrigatório** com registro de data/hora/IP e modal com Política de Privacidade modelo (customizável).
+- **Pré-Análise Digital em 6 Etapas + KYC + LGPD (`/pre-analise` e `/pre-analise/:token`)**: validação matemática de CPF, busca automática de endereço por CEP (ViaCEP), campo opcional de e-mail e placa veicular, captura de **Selfie KYC** pela câmera ou upload, anexos de documentos, **Termo de Consentimento LGPD obrigatório** com registro de data/hora/IP e modal com Política de Privacidade modelo (customizável).
 - **Motor de Análise de Crédito Real (`/admin/pre-analises`)**:
   - **Bureau de Crédito (CPF / Score / Restrições):** suporte a **Asaas Credit Bureau (Serasa)**, **Assertiva Crédito Mix (OAuth2)**, **Infosimples (Receita Federal)** e **Modo Simulação** para testes.
   - **Auditoria Documental & Antifraude por IA:** leitura OCR de PDFs e imagens (holerites, extratos, RG/CNH, selfie) via **Google Gemini 2.5 Flash** ou **OpenAI GPT-4o-mini Vision**, cruzando renda comprovada vs. declarada (com fallback estrutural quando sem chave de IA).
@@ -73,7 +73,7 @@ Mesmo utilizando a mesma base de código **CredGestão**, cada empresa comprador
 | --- | --- |
 | **Frontend** | React 18, TypeScript 5.6, Vite 6, React Router 7, Vanilla CSS (`NuFácil White-Label Design Engine` com 5 layouts e Dark Mode), `lucide-react`, `jspdf` / `jspdf-autotable`, `qrcode`, PWA (`manifest.webmanifest` + `sw.js`) |
 | **Backend** | Netlify Functions v2 em TypeScript (`.mts`), empacotadas com `esbuild` |
-| **Banco de Dados** | PostgreSQL via `@netlify/database`, com migrações forward-only em `netlify/database/migrations/` |
+| **Banco de Dados** | PostgreSQL via `@netlify/database`, com **7 migrações** forward-only em `netlify/database/migrations/` e esquema consolidado em `database/` |
 | **Arquivos (KYC/Docs)** | `@netlify/blobs` (store privado `credgestao-documents` protegido por token de sessão) |
 
 ---
@@ -101,13 +101,13 @@ O ambiente local emula **100% do PostgreSQL, Blobs e Functions sem gastar crédi
    ```
    Aguarde aparecer `VITE ready` e `Local: http://localhost:5173/`. **Mantenha esta janela aberta.**
 
-3. **Janela 2 do Terminal (dentro da pasta `CredGestao`) — Aplicar as 6 migrações no banco local:**
+3. **Janela 2 do Terminal (dentro da pasta `CredGestao`) — Aplicar as 7 migrações no banco local:**
    > O banco PostgreSQL local não aplica migrações automaticamente — rode este comando na primeira vez e sempre que baixar novas migrações com `git pull`.
    ```bash
    npx netlify database migrations apply
    npx netlify database status
    ```
-   Deve exibir **`Applied migrations (6)`** e **`Pending migrations (0)`**.
+   Deve exibir **`Applied migrations (7)`** e **`Pending migrations (0)`**.
 
 4. **Reiniciar rapidamente a Janela 1** (se necessário após a 1ª migração): aperte `Ctrl + C` na Janela 1 e rode `npm run dev` novamente.
 
@@ -134,6 +134,7 @@ npm run build
 | **Home + Simulador** | `http://localhost:5173/` | Público |
 | **Pré-Análise + KYC + LGPD** | `http://localhost:5173/pre-analise` | Público |
 | **Painel Administrativo (Cliente)** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
+| **CRM Reativação & Ofertas** | `http://localhost:5173/admin/campanhas` | Mesma senha do `/admin` |
 | **Painel Master White-Label (Exclusivo Sócios)** | `http://localhost:5173/master` | Senha inicial: `master2026` (ou `MASTER_PASSWORD`) |
 | **Área do Cliente (Demo)** | `http://localhost:5173/cliente/cli-carlos-mendes-8f2a` | CPF: `111.222.333-44` \| PIN: `482910` |
 
@@ -144,26 +145,28 @@ npm run build
 ```text
 CredGestao/
 ├── database/                           # Estrutura SQL consolidada pronta para VPS/Docker/pgAdmin + guia de backup
-│   ├── README.md                       # Guia completo de tabelas, implantação PostgreSQL e pg_dump/restore
-│   ├── schema_completo_producao.sql    # 13 tabelas + 12 índices + configurações + régua 6 etapas (produção limpa)
+│   ├── README.md                       # Guia completo das 15 tabelas, implantação PostgreSQL e pg_dump/restore
+│   ├── schema_completo_producao.sql    # 15 tabelas + 15 índices + configurações + régua 6 etapas + 5 campanhas CRM (produção limpa)
 │   └── seed_demonstracao.sql           # Dados fictícios opcionais para testes/demonstração comercial
 ├── docs/
-│   ├── ARQUITETURA_E_RETOMADA.md       # Especificação técnica, White-Label, 5 layouts e roteiro de retomada
+│   ├── ARQUITETURA_E_RETOMADA.md       # Especificação técnica, White-Label, 5 layouts, CRM e roteiro de retomada
 │   └── HISTORICO_CONVERSA.md           # Registro cronológico completo de todas as decisões e diálogos do projeto
 ├── netlify/
-│   ├── database/migrations/            # 6 migrações SQL PostgreSQL incrementais (nunca editar aplicadas!)
+│   ├── database/migrations/            # 7 migrações SQL PostgreSQL incrementais (nunca editar aplicadas!)
 │   │   ├── 20261207120000_initial_schema.sql
 │   │   ├── 20261207120500_seed_defaults.sql
 │   │   ├── 20261207140000_fintech_upgrades.sql
 │   │   ├── 20261207160000_real_credit_analysis.sql
 │   │   ├── 20261207170000_contract_compliance.sql
-│   │   └── 20261207180000_white_label_master.sql
+│   │   ├── 20261207180000_white_label_master.sql
+│   │   └── 20261208100000_crm_reactivation.sql
 │   └── functions/                      # Backend APIs (.mts)
 │       ├── api-admin.mts               # Login admin, KPIs, configurações operacionais, convites, backup e reset demo
 │       ├── api-clients.mts             # Clientes, score 0–1000, ajuste manual e PIN
 │       ├── api-collections.mts         # Régua 6 etapas, fila, disparo, logs e webhook WhatsApp
 │       ├── api-contracts.mts           # Contratos, geração de parcelas e baixa de pagamentos
 │       ├── api-credit-analysis.mts     # Bureau, IA Documental OCR e proxy Tabela FIPE
+│       ├── api-crm.mts                 # Radar de reativação, 5 campanhas psicológicas, copy criativa e disparo E-mail/WhatsApp
 │       ├── api-files.mts               # Upload e download autenticado via Netlify Blobs
 │       ├── api-master.mts              # Painel Master White-Label, 5 layouts, temas, licença e senhas
 │       ├── api-pix.mts                 # Geração PIX EMV/Gateway e webhook de baixa automática
@@ -173,6 +176,7 @@ CredGestao/
 │       └── lib/
 │           ├── collections.ts          # Motor WhatsApp, trava horário CDC e alerta nova ficha
 │           ├── credit-analysis.ts      # Motor Bureau, IA OCR e Score Composto com Hard Rules
+│           ├── crm.ts                  # Motor de E-mail HTML White-Label estilo Facio, Resend/Brevo/Webhook e gerador criativo
 │           ├── db.ts                   # Conexão PostgreSQL, HMAC sessão (admin/portal/master) e formatDbError
 │           ├── fintech.ts              # Cálculo multa/mora, BR Code EMV CRC16 e gateways PIX
 │           └── scoring.ts              # Motor de pontuação 0–1000 e tabela de parcelas
@@ -180,7 +184,7 @@ CredGestao/
 ├── src/
 │   ├── components/                     # BrandMark, DeveloperCredits, LoanSimulator, PixModal, RealCreditAnalysisPanel, ScoreVisuals, SignaturePadModal, ThemeToggleButton, PwaInstallBanner
 │   ├── lib/                            # Cliente HTTP (api.ts), gerador de PDFs (pdf.ts) e motor White-Label/Layouts/Temas (theme.tsx)
-│   ├── pages/                          # HomePage, MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage e páginas /admin/*
+│   ├── pages/                          # HomePage, MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage, AdminCrmPage e páginas /admin/*
 │   ├── App.tsx                         # Roteamento principal + trava de licença Cláusula 8.4
 │   └── index.css                       # Design System NuFácil + 5 Layouts Estruturais + Dark Mode
 ├── index.html
@@ -193,10 +197,10 @@ CredGestao/
 
 ## 7. Banco de Dados, Scripts `.sql` e Backups
 
-O repositório mantém **duas formas complementares e 100% sincronizadas** da estrutura PostgreSQL (13 tabelas + 12 índices):
+O repositório mantém **duas formas complementares e 100% sincronizadas** da estrutura PostgreSQL (**15 tabelas + 15 índices**):
 
 1. **Migrações incrementais oficiais (`netlify/database/migrations/`):** usadas pelo ambiente Netlify/local (`npx netlify database migrations apply`).
-   > **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo com timestamp maior que `20261207180000`.
+   > **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo com timestamp maior que `20261208100000`.
    - `20261207120000_initial_schema.sql` — Tabelas base (`app_settings`, `pre_analysis_invites`, `pre_analyses`, `clients`, `score_history`, `contracts`, `installments`, `payments`, `documents`, `collection_rules`, `collection_logs`).
    - `20261207120500_seed_defaults.sql` — Configurações iniciais, régua de 6 etapas e carteira de demonstração.
    - `20261207140000_fintech_upgrades.sql` — Assinatura digital SHA-256, multa/juros moratórios, CEP/KYC e tabela `pix_charges`.
@@ -230,14 +234,15 @@ O repositório mantém **duas formas complementares e 100% sincronizadas** da es
 
 ---
 
-## 9. Integrações Reais (WhatsApp, PIX, Bureau, IA e FIPE)
+## 9. Integrações Reais (WhatsApp, E-mail, PIX, Bureau, IA e FIPE)
 
-Todas as chaves operacionais podem ser configuradas diretamente em **`/admin/configuracoes`** e **`/admin/cobrancas` → aba WhatsApp**:
+Todas as chaves operacionais podem ser configuradas diretamente em **`/admin/configuracoes`**, **`/admin/cobrancas` → aba WhatsApp** e **`/admin/campanhas` → aba Provedor de E-mail**:
 
 - **Tabela FIPE:** pronta e gratuita em tempo real (`parallelum.com.br/fipe/api/v1`), sem chave.
 - **Bureau de Crédito (CPF / Serasa):** `Modo Simulação`, **Asaas Credit Bureau (Serasa)**, **Assertiva Crédito Mix (OAuth2)** ou **Infosimples (Receita Federal)**.
-- **IA Documental (OCR + Antifraude):** **Google Gemini 2.5 Flash** (PDF e fotos), **OpenAI GPT-4o-mini Vision** ou **Auditoria Estrutural** (fallback sem chave).
+- **IA Documental (OCR + Antifraude) & Copy Criativa CRM:** **Google Gemini 2.5 Flash** (PDF e fotos), **OpenAI GPT-4o-mini Vision** ou **fallback estrutural / biblioteca criativa** (sem chave).
 - **WhatsApp:** `wa.me` (gratuito), **Evolution API**, **Z-API** ou **Meta Cloud API** + webhook `/api/whatsapp-webhook`.
+- **E-mail HTML White-Label (CRM estilo Facio):** `Modo Preview / Copiar HTML` (sem chave), **Resend API** (até 3.000 e-mails/mês grátis), **Brevo API** (até 300/dia grátis) ou **Webhook HTTP / n8n / SMTP próprio**.
 - **PIX Automático:** Chave PIX própria (BR Code EMV Bacen CRC16), **Asaas**, **Woovi/OpenPix** ou **Mercado Pago** + webhook `/api/pix-webhook`.
 
 ---
@@ -250,8 +255,9 @@ Checklist rápido para implantar uma nova empresa de crédito compradora:
    - Aba **2. Layouts (5), Temas & Dark Mode**: escolha um dos **5 layouts estruturais**, selecione o tema/cores/bordas e teste ao vivo.
    - Aba **3. Licença & Acessos**: defina a senha inicial do cliente (`/admin`), altere a Senha Master (ou configure `MASTER_PASSWORD` no servidor) e mantenha a licença como **Ativa**.
 2. Em **`/admin/cobrancas` → aba WhatsApp**: ajuste a **janela de horário comercial (CDC)** (padrão `08h` às `18h` BRT) e conecte o provedor de WhatsApp desejado.
-3. Em **`/admin/configuracoes` → Limpar Dados de Demonstração**: digite `LIMPAR` para zerar os dados fictícios mantendo as configurações, identidade White-Label e régua de 6 etapas.
-4. Use **Baixar Backup Completo (`.json`)** periodicamente (ou para entregar cópia dos dados ao cliente conforme Cláusula 8.6).
+3. Em **`/admin/campanhas` → aba 4**: opcionalmente conecte **Resend** ou **Brevo** para disparos automáticos de E-mail HTML de reativação.
+4. Em **`/admin/configuracoes` → Limpar Dados de Demonstração**: digite `LIMPAR` para zerar os dados fictícios mantendo as configurações, identidade White-Label, régua de 6 etapas e campanhas CRM.
+5. Use **Baixar Backup Completo (`.json`)** periodicamente (ou para entregar cópia dos dados ao cliente conforme Cláusula 8.6).
 
 ---
 
@@ -266,14 +272,15 @@ Checklist rápido para implantar uma nova empresa de crédito compradora:
 | `ASAAS_API_KEY` | Opcional | Fallback de ambiente para Asaas (PIX / Bureau Serasa) |
 | `ASSERTIVA_CLIENT_ID` / `ASSERTIVA_CLIENT_SECRET` | Opcional | Fallback de ambiente para Assertiva |
 | `INFOSIMPLES_TOKEN` | Opcional | Fallback de ambiente para Infosimples |
-| `GEMINI_API_KEY` / `OPENAI_API_KEY` | Opcional | Fallback de ambiente para IA Documental OCR |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | Opcional | Fallback de ambiente para IA Documental OCR e Copy Criativa CRM |
+| `RESEND_API_KEY` / `BREVO_API_KEY` | Opcional | Fallback de ambiente para envio automático de E-mail HTML White-Label (CRM) |
 
 ---
 
 ## 12. Migração Futura para VPS (Hostinger KVM 2)
 
-Toda a lógica de negócio (`lib/scoring.ts`, `lib/collections.ts`, `lib/fintech.ts`, `lib/credit-analysis.ts`), o frontend React (incluindo o motor White-Label de 5 layouts e temas) e o schema PostgreSQL (`netlify/database/migrations/*.sql`) são independentes de plataforma. Para migrar para uma **VPS Hostinger KVM 2 (Docker)**:
-1. Exportar o PostgreSQL (`pg_dump`) ou usar o backup `.json` e importar no container PostgreSQL da VPS;
+Toda a lógica de negócio (`lib/scoring.ts`, `lib/collections.ts`, `lib/fintech.ts`, `lib/credit-analysis.ts`, `lib/crm.ts`), o frontend React (incluindo o motor White-Label de 5 layouts e temas) e o schema PostgreSQL consolidado (`database/schema_completo_producao.sql`) são independentes de plataforma. Para migrar para uma **VPS Hostinger KVM 2 (Docker)**:
+1. Subir o PostgreSQL da VPS já com [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) (ou restaurar um `pg_dump` / backup `.json`);
 2. Substituir os 3 adaptadores finos (`@netlify/database` → `pg`, `@netlify/blobs` → volume local/MinIO e wrappers `.mts` → servidor Node/Express/Fastify + `node-cron`);
 3. Subir a **Evolution API** no mesmo `docker-compose.yml` para automação de WhatsApp sem custo mensal de gateway terceiro.
 
@@ -282,6 +289,7 @@ Toda a lógica de negócio (`lib/scoring.ts`, `lib/collections.ts`, `lib/fintech
 ## 13. Documentação Complementar e Créditos
 
 - **Arquitetura Técnica & Roteiro de Retomada:** [`docs/ARQUITETURA_E_RETOMADA.md`](./docs/ARQUITETURA_E_RETOMADA.md)
+- **Estrutura SQL Consolidada & Backups:** [`database/README.md`](./database/README.md)
 - **Histórico Completo do Diálogo e Decisões do Projeto:** [`docs/HISTORICO_CONVERSA.md`](./docs/HISTORICO_CONVERSA.md)
 
 ---

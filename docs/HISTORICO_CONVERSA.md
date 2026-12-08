@@ -147,10 +147,11 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 
 ---
 
-### Fase 11 — Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Inspirado na Facio: E-mail HTML + WhatsApp)
+### Fase 11 — Instalação no Notebook (`C:\Users\Weder`) e Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Inspirado na Facio)
 
-- **Contexto e inspiração:** Weder compartilhou um exemplo real de e-mail da **Facio** (*"Alerta de inatividade 🚨 — Vimos que você ainda não usou suas ofertas. Não fique sujeito a ficar sem elas por falta de uso. Oferta disponível: R$ 300,00"*) e solicitou implementar no CredGestão um módulo criativo com uso de **gatilhos psicológicos**, funcionando por **E-mail** e **WhatsApp**.
-- **Entregas realizadas:**
+- **Setup no notebook:** Weder solicitou baixar e configurar o projeto em seu notebook (`C:\Users\Weder`). Foi esclarecido que o agente opera em VM remota na nuvem e fornecido o roteiro rápido em 4 passos no PowerShell (`git clone`, `npm install`, `npm run dev` + `npx netlify database migrations apply` em 2 janelas).
+- **Inspiração comercial (Facio):** Weder compartilhou um exemplo real de e-mail da **Facio** (*"Alerta de inatividade 🚨 — Vimos que você ainda não usou suas ofertas. Não fique sujeito a ficar sem elas por falta de uso. Oferta disponível: R$ 300,00"*) e solicitou implementar no CredGestão um módulo criativo com uso de **gatilhos psicológicos**, funcionando por **E-mail** e **WhatsApp**.
+- **Entregas realizadas (`1498070`):**
   - **7ª Migração (`20261208100000_crm_reactivation.sql`)** + atualização do esquema consolidado `database/schema_completo_producao.sql` (agora **15 tabelas** e **15 índices**):
     - Campo opcional `email` em `pre_analyses` (Etapa 1) e `clients`;
     - Tabelas `crm_campaigns` e `crm_dispatches` + configuração `email_provider` + 5 campanhas criativas com gatilhos psicológicos (*Aversão à Perda estilo Facio*, *Reconhecimento VIP*, *Escassez de Reserva*, *Status Score* e *Condição Relâmpago PIX*);
@@ -160,6 +161,7 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
     - **Gerador Criativo de Copies** (IA Gemini/OpenAI quando configurada + biblioteca fintech rotativa);
     - **Disparo real por WhatsApp** (Evolution/Z-API/Meta/`wa.me`) **e E-mail** (**Resend API**, **Brevo API**, **Webhook SMTP** ou **Preview/Copiar HTML**) individual ou em lote, com proteção anti-spam (*cooldown* configurável);
   - **Nova tela `/admin/campanhas` (`src/pages/AdminCrmPage.tsx`)** integrada ao menu lateral com 4 abas: *Radar de Oportunidades*, *Templates Criativos + Prévia ao Vivo do E-mail Facio*, *Histórico de Disparos* e *Provedor de E-mail & Anti-Spam*.
+- **Revisão final de documentação:** auditoria linha a linha de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md`, `database/README.md` e deste `docs/HISTORICO_CONVERSA.md` garantindo 100% de consistência (7 migrações, 15 tabelas, 15 índices, rotas, variáveis de ambiente e diagrama Mermaid atualizado) + commit final no GitHub.
 
 ---
 
@@ -175,7 +177,8 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `ae89ed4` / `2d724da` | Painel Master White-Label exclusivo (`/master`), 6 temas, Dark Mode e controle de licença Cláusula 8.4 |
 | `163ea37` | 5 Layouts Estruturais Diferenciados, Créditos Oficiais (`Weder F. da Silva`), Documentação Atualizada e `docs/HISTORICO_CONVERSA.md` |
 | `d68a81c` | Pasta `database/` com `.sql` consolidado de produção + seed demo + guia de backup/restauração |
-| *(último commit)* | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
+| `1498070` | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
+| *(commit atual)* | Revisão e sincronização final completa de toda a documentação e histórico do diálogo |
 
 ---
 

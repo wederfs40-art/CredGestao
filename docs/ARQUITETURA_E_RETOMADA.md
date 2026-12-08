@@ -1,6 +1,6 @@
 # CredGestão — Documento de Arquitetura, Especificação e Retomada
 
-> Este documento consolida a arquitetura técnica atualizada, banco de dados (6 migrações), rotas de API, **Painel Master White-Label (`/master`) com 5 Layouts Estruturais e 6 Temas + Dark Mode**, motor de **Análise de Crédito Real (Fase 1)**, recursos de conformidade contratual/LGPD, integrações e roteiro de retomada da plataforma **CredGestão**.
+> Este documento consolida a arquitetura técnica atualizada, banco de dados (**7 migrações / 15 tabelas**), rotas de API, **Painel Master White-Label (`/master`) com 5 Layouts Estruturais e 6 Temas + Dark Mode**, motor de **Análise de Crédito Real (Fase 1)**, **CRM de Reativação & Ofertas (`/admin/campanhas` — E-mail HTML estilo Facio + WhatsApp)**, recursos de conformidade contratual/LGPD, integrações e roteiro de retomada da plataforma **CredGestão**.
 
 ---
 
@@ -14,6 +14,7 @@
 | **Desenvolvimento Local** | Funciona em qualquer máquina/pasta (`C:\Users\Silvio\CredGestao`, `C:\Users\Weder\CredGestao`, Linux ou Mac) sem dependência de caminho absoluto |
 | **Painel Master (Exclusivo Sócios)** | `/master` (senha inicial dev: `master2026` ou variável `MASTER_PASSWORD`) |
 | **Painel Admin (Cliente)** | `/admin` (senha inicial: `admin123`) |
+| **CRM Reativação & Ofertas** | `/admin/campanhas` (mesma sessão do `/admin`) |
 | **Home + Simulador** | `/` |
 | **Pré-Análise Pública** | `/pre-analise` e `/pre-analise/:token` |
 | **Portal do Cliente (Demo)** | `/cliente/cli-carlos-mendes-8f2a` (CPF `111.222.333-44` / PIN `482910`) |
@@ -28,19 +29,20 @@ flowchart LR
   Lead["Interessado (Celular/Web)"] --> Home["/ (Home Dinâmica + Simulador)"]
   Home --> PreForm["/pre-analise (6 Etapas + KYC + LGPD)"]
   Cliente["Cliente Ativo (PWA/Web)"] --> Portal["/cliente/:token (CPF + PIN + Olhinho + Assinatura + PIX)"]
-  Admin["Gestor da Empresa Cliente"] --> Panel["/admin (KPIs + Análise Real + Score + Contratos + Cobranças)"]
+  Admin["Gestor da Empresa Cliente"] --> Panel["/admin (KPIs + Análise Real + Score + Contratos + Cobranças + CRM)"]
 
   MasterUI --> API["Netlify Functions v2 (.mts)"]
   PreForm --> API
   Portal --> API
   Panel --> API
 
-  API --> DB["PostgreSQL (@netlify/database — 6 migrações)"]
+  API --> DB["PostgreSQL (@netlify/database — 7 migrações / 15 tabelas)"]
   API --> Blobs["Armazenamento Privado (@netlify/blobs)"]
   API --> WA["WhatsApp (wa.me / Evolution / Z-API / Meta)"]
+  API --> Email["E-mail HTML White-Label (Resend / Brevo / Webhook)"]
   API --> PIX["PIX (EMV Bacen / Asaas / Woovi / Mercado Pago)"]
   API --> Bureau["Bureau Externo (Asaas Serasa / Assertiva / Infosimples)"]
-  API --> AI["IA OCR Documental (Gemini 2.5 Flash / OpenAI Vision)"]
+  API --> AI["IA OCR & Copy Criativa (Gemini 2.5 Flash / OpenAI)"]
   API --> FIPE["Tabela FIPE Oficial (Parallelum API)"]
 
   Cron["Cron Diário (09h BRT / 12h UTC)"] --> API
@@ -115,19 +117,19 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 - **Notificação de Nova Ficha ao Gestor (Parte 3E):** `notifyAdminNewPreAnalysis()` envia aviso automático no WhatsApp do gestor (quando configurado provedor API) a cada ficha enviada.
 - **Suspensão por Inadimplência (Cláusula 8.4):** controle de licença no `/master` preserva 100% do banco de dados enquanto bloqueia o acesso até regularização.
 - **Portabilidade / Backup Completo (Cláusula 8.6):** `GET /api/admin/backup` exporta todas as tabelas operacionais em `.json` (mascarando a senha administrativa).
-- **Reset de Dados Demo:** `POST /api/admin/clear-demo-data` limpa apenas os registros operacionais/demo mediante confirmação `LIMPAR`, mantendo configurações, branding White-Label e régua de 6 etapas.
+- **Reset de Dados Demo:** `POST /api/admin/clear-demo-data` limpa apenas os registros operacionais/demo mediante confirmação `LIMPAR`, mantendo configurações, branding White-Label, régua de 6 etapas e campanhas CRM.
 
 ---
 
 ## 6. Roteiro de Testes Ponta a Ponta (Local)
 
-1. Suba o servidor na **Janela 1** (`npm run dev`) dentro da pasta `CredGestao` e garanta que as **6 migrações** estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
+1. Suba o servidor na **Janela 1** (`npm run dev`) dentro da pasta `CredGestao` e garanta que as **7 migrações** estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
 2. Acesse **`/master`** (`master2026`):
    - Aba 1: altere o Nome do Sistema (ex.: `CredJá`), CNPJ e envie logotipo;
    - Aba 2: teste cada um dos **5 Layouts Estruturais**, alterne entre **Modo Claro e Dark Mode** e teste os **6 temas prontos**;
    - Clique em **Salvar e Publicar Identidade** e abra **Ver Site** (`/`) e **Ver Painel Cliente** (`/admin`) para validar a mudança estrutural e visual completa.
 3. Abra `/` → simule um valor/prazo → clique em **Continuar com esta simulação** → verifique o preenchimento automático em `/pre-analise`.
-4. Preencha as 6 etapas, teste busca de CEP, marque **Possui veículo** (placa opcional), marque o **Termo LGPD** e envie → confirme a tela de protocolo `PRE-...`.
+4. Preencha as 6 etapas (incluindo e-mail opcional na Etapa 1), teste busca de CEP, marque **Possui veículo** (placa opcional), marque o **Termo LGPD** e envie → confirme a tela de protocolo `PRE-...`.
 5. Entre em `/admin` (`admin123`) → **Pré-Análises & Relatórios** → clique em **Relatório** na ficha enviada:
    - Execute **Consultar Bureau (CPF)**, **Auditar Docs IA** e **Consultar FIPE**;
    - Baixe o **PDF** do relatório;
@@ -135,7 +137,10 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 6. Na ficha do cliente recém-criado, copie o **Link Exclusivo** e o **PIN**, abra em aba anônima e teste:
    - Login CPF + PIN, botão **olhinho**, **Assinar Contrato na Tela (SHA-256)**, download do PDF assinado e botão **Pagar com PIX**.
 7. Volte ao `/admin` → registre o pagamento de uma parcela → valide atualização imediata no Portal do Cliente e saída automática da fila em `/admin/cobrancas`.
-8. Em `/admin/configuracoes`, valide que os campos White-Label exibem aviso de controle exclusivo e teste o download do **Backup `.json`**.
+8. Acesse **`/admin/campanhas`** (CRM de Reativação & Ofertas):
+   - No **Radar de Oportunidades**, clique em **Preview & Enviar** para ver o **E-mail HTML White-Label estilo Facio** lado a lado com o texto do WhatsApp;
+   - Na aba **2. Templates Criativos**, clique em **Gerar Nova Copy Criativa** e acompanhe a prévia ao vivo.
+9. Em `/admin/configuracoes`, valide que os campos White-Label exibem aviso de controle exclusivo e teste o download do **Backup `.json`**.
 
 ---
 
