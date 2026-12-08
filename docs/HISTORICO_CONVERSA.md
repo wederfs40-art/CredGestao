@@ -178,7 +178,8 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `163ea37` | 5 Layouts Estruturais Diferenciados, Créditos Oficiais (`Weder F. da Silva`), Documentação Atualizada e `docs/HISTORICO_CONVERSA.md` |
 | `d68a81c` | Pasta `database/` com `.sql` consolidado de produção + seed demo + guia de backup/restauração |
 | `1498070` | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
-| *(commit atual)* | Revisão e sincronização final completa de toda a documentação e histórico do diálogo |
+| `3dab24d` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` (7 migrações / 15 tabelas) |
+| *(fechamento)* | Checkpoint final de validação e sincronização com o GitHub (`wederfs40-art/CredGestao`, branch `main`) |
 
 ---
 
