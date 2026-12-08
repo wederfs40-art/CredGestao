@@ -142,10 +142,11 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 ## 7. Banco de Dados (`.sql`), Backups e Roadmap
 
 ### Arquivos SQL no Repositório
-- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (6 arquivos `.sql`, aplicados via `npx netlify database migrations apply`).
-- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (13 tabelas + 12 índices + configurações + régua de 6 etapas, validado em PostgreSQL real sem dados fictícios).
+- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (**7 arquivos `.sql`**, incluindo `20261208100000_crm_reactivation.sql`, aplicados via `npx netlify database migrations apply`).
+- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (**15 tabelas** + **15 índices** + configurações + régua de 6 etapas + 5 campanhas CRM com gatilhos psicológicos, validado em PostgreSQL real sem dados fictícios).
 - **Dados demo opcionais:** [`database/seed_demonstracao.sql`](../database/seed_demonstracao.sql).
 - **Guia de Backup e Restauração:** [`database/README.md`](../database/README.md) (inclui `pg_dump` / `psql` e Backup `.json` via `/admin/configuracoes`).
+- **CRM de Reativação & Ofertas (`/admin/campanhas`):** implementado em `netlify/functions/lib/crm.ts`, `netlify/functions/api-crm.mts` e `src/pages/AdminCrmPage.tsx` (radar automático de bons pagadores inativos, renovação VIP, pré-análises pendentes, gerador de copies criativas IA/Biblioteca, E-mail HTML White-Label estilo Facio via Resend/Brevo/Webhook e disparo via WhatsApp).
 
 ### Roadmap Próximas Fases
 

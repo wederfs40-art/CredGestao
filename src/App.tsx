@@ -7,6 +7,7 @@ import AdminPreAnalysesPage from "./pages/AdminPreAnalysesPage";
 import AdminClientsPage from "./pages/AdminClientsPage";
 import AdminClientDetailPage from "./pages/AdminClientDetailPage";
 import AdminCollectionsPage from "./pages/AdminCollectionsPage";
+import AdminCrmPage from "./pages/AdminCrmPage";
 import AdminSettingsPage from "./pages/AdminSettingsPage";
 import PreAnalysisPublicPage from "./pages/PreAnalysisPublicPage";
 import ClientPortalPage from "./pages/ClientPortalPage";
@@ -91,6 +92,7 @@ function AppRoutes() {
         <Route path="clientes" element={<AdminClientsPage />} />
         <Route path="clientes/:id" element={<AdminClientDetailPage />} />
         <Route path="cobrancas" element={<AdminCollectionsPage />} />
+        <Route path="campanhas" element={<AdminCrmPage />} />
         <Route path="configuracoes" element={<AdminSettingsPage />} />
       </Route>
 

@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -297,6 +298,12 @@ export default function AdminLayout() {
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
             >
               <BellRing size={18} /> Cobranças WhatsApp
+            </NavLink>
+            <NavLink
+              to="/admin/campanhas"
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+            >
+              <Sparkles size={18} /> Reativação & Ofertas
             </NavLink>
             <NavLink
               to="/admin/configuracoes"

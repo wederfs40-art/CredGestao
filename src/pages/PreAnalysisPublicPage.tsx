@@ -74,6 +74,7 @@ export default function PreAnalysisPublicPage() {
     cpf: "",
     birthDate: "",
     phone: "",
+    email: "",
     cep: "",
     address: "",
     workLocation: "",
@@ -526,6 +527,16 @@ export default function PreAnalysisPublicPage() {
                     onChange={(e) => setField("phone", maskPhone(e.target.value))}
                     placeholder="(11) 99999-9999"
                     required
+                  />
+                </div>
+                <div className="form-field">
+                  <label className="form-label">E-mail (opcional — ofertas e recibos)</label>
+                  <input
+                    type="email"
+                    className="form-input"
+                    value={form.email}
+                    onChange={(e) => setField("email", e.target.value)}
+                    placeholder="seuemail@dominio.com.br"
                   />
                 </div>
                 <div className="form-field">

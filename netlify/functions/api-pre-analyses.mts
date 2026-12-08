@@ -135,7 +135,7 @@ export default async (req: Request, context: Context) => {
         const rows = await db.sql<Record<string, unknown>>`
           INSERT INTO pre_analyses (
             protocol_code, invite_token,
-            full_name, cpf, birth_date, phone, cep, address, kyc_verified,
+            full_name, cpf, birth_date, phone, email, cep, address, kyc_verified,
             lgpd_accepted, lgpd_accepted_at, lgpd_ip,
             work_location, company_name, profession, employment_time, employment_months, employment_type,
             monthly_income, other_income,
@@ -146,7 +146,7 @@ export default async (req: Request, context: Context) => {
             preliminary_score, suggested_limit, verdict, income_commitment_pct, estimated_payment_capacity, report_json, status
           ) VALUES (
             ${protocolCode}, ${body.inviteToken || null},
-            ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${body.cep || null}, ${address}, ${hasKycSelfie},
+            ${fullName}, ${formatCpf(cpfRaw)}, ${body.birthDate || null}, ${phone}, ${body.email ? String(body.email).trim().toLowerCase() : null}, ${body.cep || null}, ${address}, ${hasKycSelfie},
             TRUE, NOW(), ${String(lgpdIp).slice(0, 80)},
             ${body.workLocation || null}, ${body.companyName || null}, ${body.profession || null},
             ${body.employmentTime || null}, ${Math.max(0, Math.round(toNum(body.employmentMonths)))}, ${body.employmentType || null},
@@ -330,13 +330,13 @@ export default async (req: Request, context: Context) => {
 
           const [newClient] = await db.sql<Record<string, unknown>>`
             INSERT INTO clients (
-              access_token, full_name, cpf, birth_date, phone, address, access_pin,
+              access_token, full_name, cpf, birth_date, phone, email, address, access_pin,
               company_name, profession, employment_type, employment_months,
               monthly_income, other_income, monthly_expenses, existing_debt_payments, collateral_summary,
               score_auto, classification_auto, suggested_limit_auto, auto_opinion, pre_analysis_id
             ) VALUES (
               ${accessToken}, ${String(pre.full_name)}, ${formattedCpf}, ${pre.birth_date || null},
-              ${String(pre.phone)}, ${String(pre.address || "")}, ${accessPin},
+              ${String(pre.phone)}, ${pre.email ? String(pre.email) : null}, ${String(pre.address || "")}, ${accessPin},
               ${pre.company_name || null}, ${pre.profession || null}, ${pre.employment_type || null},
               ${Number(pre.employment_months || 0)},
               ${toNum(pre.monthly_income)}, ${toNum(pre.other_income)}, ${toNum(pre.monthly_expenses)},

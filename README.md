@@ -36,6 +36,7 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
   - **Score Composto (0–1.000) + Regras de Corte (Hard Rules)** configuráveis + trilha de auditoria (`credit_checks`) + exportação de relatório em PDF.
 - **Área Exclusiva do Cliente (`/cliente/:token`)**: link individual protegido por **CPF + PIN de 6 dígitos**, cabeçalho temático com **botão de olho para ocultar/mostrar valores**, contratos ativos/encerrados, multa e juros moratórios atualizados, **Assinatura Eletrônica na Tela com Hash SHA-256** no PDF, pagamento via **PIX Copia e Cola + QR Code** e aplicativo instalável (**PWA**).
 - **Cobranças Automáticas pelo WhatsApp (`/admin/cobrancas`)**: régua progressiva em **6 etapas** editáveis, parada automática ao quitar, cron diário às **09h BRT** (`0 12 * * *` UTC), **trava de horário comercial (CDC — padrão 08h às 18h BRT)**, aviso automático ao gestor quando chega nova ficha, webhook de respostas, promessas de pagamento e compatibilidade com `wa.me`, **Evolution API**, **Z-API** e **Meta Cloud API**.
+- **CRM de Reativação & Ofertas Pré-Aprovadas (`/admin/campanhas`)**: radar automático de oportunidades (bons pagadores inativos, renovações VIP, pré-análises favoráveis pendentes e margem livre), **5 campanhas criativas com gatilhos psicológicos** (*Aversão à Perda estilo Facio*, *Mérito VIP*, *Escassez de Reserva*, *Status Score* e *PIX Relâmpago*), gerador de novas copies criativas (IA Gemini/OpenAI ou biblioteca rotativa), **E-mail HTML White-Label ao vivo** (Resend, Brevo, Webhook ou Copiar HTML) + disparo conjunto no **WhatsApp** com controle anti-spam (cooldown).
 - **Score Interno e Limite (`/admin/clientes/:id`)**: cálculo de 0 a 1.000, classificação (*Excelente*, *Bom*, *Regular*, *Ruim*, *Alto risco*), gráfico SVG de evolução e ajuste manual com justificativa.
 - **Backup e Entrega Limpa (`/admin/configuracoes`)**: **Backup Completo em `.json`** (Cláusula 8.6) e ferramenta **Limpar Dados de Demonstração** (confirmação `LIMPAR`), mantendo os campos de marca/CNPJ/layout bloqueados para edição exclusiva via `/master`.
 
@@ -202,8 +203,9 @@ O repositório mantém **duas formas complementares e 100% sincronizadas** da es
    - `20261207160000_real_credit_analysis.sql` — Colunas de Bureau, IA Documental, FIPE, `composite_score` e tabela de auditoria `credit_checks`.
    - `20261207170000_contract_compliance.sql` — Colunas de auditoria de consentimento LGPD (`lgpd_accepted`, `lgpd_accepted_at`, `lgpd_ip`).
    - `20261207180000_white_label_master.sql` — Chaves `branding` (White-Label, layout, tema, cores, Dark Mode e status de licença) e `master_auth` em `app_settings`.
+   - `20261208100000_crm_reactivation.sql` — Coluna `email` em `clients`/`pre_analyses`, tabelas `crm_campaigns` e `crm_dispatches`, `email_provider` e 5 campanhas criativas com gatilhos psicológicos.
 2. **Esquema consolidado pronto para VPS / Docker / pgAdmin (`database/`):**
-   - [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) — **1 único arquivo `.sql` validado em PostgreSQL** contendo todas as 13 tabelas, 12 índices, configurações padrão e régua de 6 etapas (produção limpa, sem dados demo).
+   - [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) — **1 único arquivo `.sql` validado em PostgreSQL** contendo todas as **15 tabelas**, **15 índices**, configurações padrão, régua de 6 etapas e 5 campanhas CRM (produção limpa, sem dados demo).
    - [`database/seed_demonstracao.sql`](./database/seed_demonstracao.sql) — dados fictícios opcionais para testes e apresentação comercial.
    - [`database/README.md`](./database/README.md) — guia completo de implantação SQL e comandos de backup/restauração (`pg_dump` / `psql` + Backup `.json` em `/admin/configuracoes`).
 
@@ -214,6 +216,7 @@ O repositório mantém **duas formas complementares e 100% sincronizadas** da es
 | Arquivo | Rotas | Descrição |
 | --- | --- | --- |
 | `api-master.mts` | `/api/public/branding`, `/api/master/login`, `/api/master/me`, `/api/master/branding` | Identidade White-Label pública e gestão exclusiva de marca, 5 layouts, temas, Dark Mode, licença e senhas |
+| `api-crm.mts` | `/api/admin/crm/opportunities`, `/campaigns/:id`, `/generate-copy`, `/preview`, `/send`, `/send-batch`, `/dispatches`, `/email-settings` | Radar de reativação, 5 campanhas psicológicas, gerador criativo de copy, E-mail HTML White-Label (Resend/Brevo/Webhook) e WhatsApp |
 | `api-admin.mts` | `/api/admin/login`, `/me`, `/dashboard`, `/settings`, `/invites`, `/backup`, `/clear-demo-data` | Autenticação do cliente, KPIs, configurações operacionais, convites, backup JSON e reset demo |
 | `api-pre-analyses.mts` | `/api/public/pre-analysis`, `/api/public/invite/:token`, `/api/admin/pre-analyses`, `/:id`, `/:id/decide` | Envio público com LGPD + alerta WhatsApp + relatório + aprovação/conversão |
 | `api-credit-analysis.mts` | `/api/admin/pre-analyses/:id/check-bureau`, `/analyze-docs`, `/fipe`, `/checks`, `/api/admin/fipe/*` | Consulta Bureau, auditoria IA de documentos, Tabela FIPE oficial e histórico |

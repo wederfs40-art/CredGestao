@@ -300,4 +300,9 @@ JOIN contracts c ON c.id = i.contract_id
 WHERE i.status = 'pago'
 ON CONFLICT (receipt_code) DO NOTHING;
 
+-- E-mails de demonstração para testar campanhas CRM (estilo Facio)
+UPDATE clients SET email = 'carlos.mendes@exemplo.com.br' WHERE cpf = '111.222.333-44' AND email IS NULL;
+UPDATE clients SET email = 'fernanda.alves@exemplo.com.br' WHERE cpf = '222.333.444-55' AND email IS NULL;
+UPDATE clients SET email = 'bruno.ferreira@exemplo.com.br' WHERE cpf = '333.444.555-66' AND email IS NULL;
+
 COMMIT;
