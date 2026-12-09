@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  BookOpen,
   Building2,
   CheckCircle2,
   ExternalLink,
@@ -445,6 +446,13 @@ export default function MasterPanelPage() {
             </div>
 
             <div className="flex-row flex-wrap">
+              <Link
+                to="/documentacao?modo=master"
+                target="_blank"
+                className="btn btn-secondary btn-sm"
+              >
+                <BookOpen size={14} /> Manual de Implantação
+              </Link>
               <Link to="/" target="_blank" className="btn btn-secondary btn-sm">
                 <ExternalLink size={14} /> Ver Site
               </Link>

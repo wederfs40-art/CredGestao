@@ -358,6 +358,7 @@ export default function HomePage() {
 
           <div className="flex-row flex-wrap text-sm text-secondary" style={{ gap: 20 }}>
             <Link to="/pre-analise">Pré-Análise de Crédito</Link>
+            <Link to="/documentacao">Manual do Sistema</Link>
             <Link to="/admin">Área do Gestor</Link>
           </div>
         </div>

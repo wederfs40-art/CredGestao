@@ -1,6 +1,6 @@
 # CredGestão — Documento de Arquitetura, Especificação e Retomada
 
-> Este documento consolida a arquitetura técnica atualizada, banco de dados (**7 migrações / 15 tabelas**), rotas de API, **Painel Master White-Label (`/master`) com 5 Layouts Estruturais e 6 Temas + Dark Mode**, motor de **Análise de Crédito Real (Fase 1)**, **CRM de Reativação & Ofertas (`/admin/campanhas` — E-mail HTML estilo Facio + WhatsApp)**, recursos de conformidade contratual/LGPD, integrações e roteiro de retomada da plataforma **CredGestão**.
+> Este documento consolida a arquitetura técnica atualizada, banco de dados (**8 migrações / 19 tabelas / 21 índices**), rotas de API, **Painel Master White-Label (`/master`) com 5 Layouts Estruturais e 6 Temas + Dark Mode**, motor de **Análise de Crédito Real (Fase 1)**, **CRM de Reativação & Ofertas (`/admin/campanhas`)**, **Suíte Enterprise** (Indique e Ganhe, Acordos Self-Service PIX, DRE/Lucro Real, Radar Antifraude e Equipe Blindada), **Manual Interativo + PDF White-Label (`/documentacao`)**, recursos de conformidade contratual/LGPD e roteiro de retomada da plataforma **CredGestão**.
 
 ---
 
@@ -13,10 +13,13 @@
 | **Time Netlify** | `weder-silva-208zdoc` (plano Free — deploys remotos pausados quando créditos gratuitos atingem o limite; desenvolvimento local ilimitado via `npm run dev`) |
 | **Desenvolvimento Local** | Funciona em qualquer máquina/pasta (`C:\Users\Silvio\CredGestao`, `C:\Users\Weder\CredGestao`, Linux ou Mac) sem dependência de caminho absoluto |
 | **Painel Master (Exclusivo Sócios)** | `/master` (senha inicial dev: `master2026` ou variável `MASTER_PASSWORD`) |
-| **Painel Admin (Cliente)** | `/admin` (senha inicial: `admin123`) |
+| **Manual Interativo + PDF White-Label** | `/documentacao` (Capítulo 12 Master exclusivo em `/documentacao?modo=master`) |
+| **Painel Admin (Gestor / Operador)** | `/admin` (Dono: `admin123` • Operador demo: `operador@credgestao.com.br` / `op1234`) |
 | **CRM Reativação & Ofertas** | `/admin/campanhas` (mesma sessão do `/admin`) |
+| **Indique, Acordos, Antifraude & Equipe** | `/admin/crescimento` (aba Equipe exclusiva do Dono) |
+| **Lucro Real (DRE) + Fluxo 30/60/90d** | `/admin/financeiro` (exclusivo Gestor/Dono — blindado HTTP 403) |
 | **Home + Simulador** | `/` |
-| **Pré-Análise Pública** | `/pre-analise` e `/pre-analise/:token` |
+| **Pré-Análise Pública** | `/pre-analise` e `/pre-analise/:token` (suporta `?ref=CODIGO`) |
 | **Portal do Cliente (Demo)** | `/cliente/cli-carlos-mendes-8f2a` (CPF `111.222.333-44` / PIN `482910`) |
 
 ---
@@ -27,16 +30,17 @@
 flowchart LR
   Master["Proprietários / Implantação"] --> MasterUI["/master (White-Label + 5 Layouts + Temas + Licença)"]
   Lead["Interessado (Celular/Web)"] --> Home["/ (Home Dinâmica + Simulador)"]
-  Home --> PreForm["/pre-analise (6 Etapas + KYC + LGPD)"]
-  Cliente["Cliente Ativo (PWA/Web)"] --> Portal["/cliente/:token (CPF + PIN + Olhinho + Assinatura + PIX)"]
-  Admin["Gestor da Empresa Cliente"] --> Panel["/admin (KPIs + Análise Real + Score + Contratos + Cobranças + CRM)"]
+  Home --> PreForm["/pre-analise (6 Etapas + KYC + LGPD + ?ref)"]
+  Home --> Docs["/documentacao (Manual Interativo + PDF White-Label)"]
+  Cliente["Cliente Ativo (PWA/Web)"] --> Portal["/cliente/:token (CPF + PIN + Assinatura + PIX + Indique + Acordo)"]
+  Admin["Gestor / Operador"] --> Panel["/admin (KPIs + Análise Real + Score + Cobranças + CRM + DRE + Antifraude)"]
 
   MasterUI --> API["Netlify Functions v2 (.mts)"]
   PreForm --> API
   Portal --> API
   Panel --> API
 
-  API --> DB["PostgreSQL (@netlify/database — 7 migrações / 15 tabelas)"]
+  API --> DB["PostgreSQL (@netlify/database — 8 migrações / 19 tabelas)"]
   API --> Blobs["Armazenamento Privado (@netlify/blobs)"]
   API --> WA["WhatsApp (wa.me / Evolution / Z-API / Meta)"]
   API --> Email["E-mail HTML White-Label (Resend / Brevo / Webhook)"]
@@ -123,11 +127,11 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 
 ## 6. Roteiro de Testes Ponta a Ponta (Local)
 
-1. Suba o servidor na **Janela 1** (`npm run dev`) dentro da pasta `CredGestao` e garanta que as **7 migrações** estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
+1. Suba o servidor na **Janela 1** (`npm run dev`) dentro da pasta `CredGestao` e garanta que as **8 migrações** estejam aplicadas na **Janela 2** (`npx netlify database migrations apply`).
 2. Acesse **`/master`** (`master2026`):
    - Aba 1: altere o Nome do Sistema (ex.: `CredJá`), CNPJ e envie logotipo;
    - Aba 2: teste cada um dos **5 Layouts Estruturais**, alterne entre **Modo Claro e Dark Mode** e teste os **6 temas prontos**;
-   - Clique em **Salvar e Publicar Identidade** e abra **Ver Site** (`/`) e **Ver Painel Cliente** (`/admin`) para validar a mudança estrutural e visual completa.
+   - Clique em **Salvar e Publicar Identidade** e abra **Ver Site** (`/`), **Ver Painel Cliente** (`/admin`) e **Manual de Implantação** (`/documentacao?modo=master`) para validar a mudança estrutural e visual completa.
 3. Abra `/` → simule um valor/prazo → clique em **Continuar com esta simulação** → verifique o preenchimento automático em `/pre-analise`.
 4. Preencha as 6 etapas (incluindo e-mail opcional na Etapa 1), teste busca de CEP, marque **Possui veículo** (placa opcional), marque o **Termo LGPD** e envie → confirme a tela de protocolo `PRE-...`.
 5. Entre em `/admin` (`admin123`) → **Pré-Análises & Relatórios** → clique em **Relatório** na ficha enviada:
@@ -140,7 +144,8 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 8. Acesse **`/admin/campanhas`** (CRM de Reativação & Ofertas):
    - No **Radar de Oportunidades**, clique em **Preview & Enviar** para ver o **E-mail HTML White-Label estilo Facio** lado a lado com o texto do WhatsApp;
    - Na aba **2. Templates Criativos**, clique em **Gerar Nova Copy Criativa** e acompanhe a prévia ao vivo.
-9. Em `/admin/configuracoes`, valide que os campos White-Label exibem aviso de controle exclusivo e teste o download do **Backup `.json`**.
+9. Acesse **`/documentacao`** → teste a busca em tempo real, marque passos no checklist interativo e clique em **Salvar / Imprimir PDF** para confirmar o manual White-Label em formato A4.
+10. Em `/admin/configuracoes`, valide que os campos White-Label exibem aviso de controle exclusivo e teste o download do **Backup `.json`**.
 
 ---
 

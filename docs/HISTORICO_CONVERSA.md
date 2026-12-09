@@ -179,18 +179,32 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `d68a81c` | Pasta `database/` com `.sql` consolidado de produção + seed demo + guia de backup/restauração |
 | `1498070` | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
 | `3dab24d` / `c4e2fd2` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` |
+| `f5f2296` | Suíte Enterprise: 5 Diferenciais Comerciais (Indique e Ganhe, Acordos Self-Service PIX, DRE/Lucro Real + CSV, Radar Antifraude/Blacklist, Equipe Blindada & Comissões — 8ª migração, 19 tabelas) |
 
 ---
 
 ### Fase 12 — Suíte Enterprise: 5 Diferenciais Comerciais Inovadores Implementados de Ponta a Ponta
 
 - **Pedido do usuário:** Weder perguntou o que mais poderia ser aprimorado como diferencial inovador de alto impacto comercial. Foram propostas 5 ideias de alta conversão B2B e ele aprovou todas (*"gostei de todas..."*).
-- **Entregas implementadas (`8ª Migração` + `19 tabelas / 21 índices`):**
+- **Entregas implementadas (`f5f2296` — 8ª Migração + 19 tabelas / 21 índices):**
   1. **🤝 Programa Viral "Indique e Ganhe" (Member-Get-Member):** bons pagadores (Score ≥ 650) recebem código e link rastreado no Portal (`/pre-analise?ref=CODIGO`) com botão WhatsApp; cada indicado aprovado credita bônus + aumento automático de limite ao indicador e aparece no ranking em `/admin/crescimento`.
   2. **⚡ Acordo & Renegociação Self-Service 24h (PIX):** clientes com parcelas atrasadas visualizam no Portal propostas prontas de **quitação à vista com desconto nos encargos** ou **parcelamento com entrada via PIX**, gerando o PIX Copia e Cola na hora sem constrangimento, com confirmação em 1 clique no `/admin/crescimento`.
   3. **📊 Painel de Lucro Real / DRE & Previsão 30/60/90 dias (`/admin/financeiro` — exclusivo Dono):** separa exatamente capital devolvido × lucro líquido em juros, calcula ROI real e NPL (> 30d), apresenta gráfico mensal comparativo e exporta todo o extrato em **Excel/CSV**.
   4. **🛡️ Radar Antifraude Interno & Lista Restritiva:** motor `netlify/functions/lib/antifraud.ts` cruza telefone, endereço, placa e CPF contra toda a base histórica, bloqueia automaticamente CPFs/telefones da Lista Restritiva Interna e exibe banner de alertas dentro de cada relatório de pré-análise.
   5. **👥 Perfis de Equipe (Dono × Operador Blindado) com Comissões:** login separado por e-mail/senha para operadores/cobradores (demo: `operador@credgestao.com.br` / `op1234`), cálculo automático de comissão sobre baixas registradas e **blindagem total de carteira** (`requireOwner` no backend + ocultação de menus no frontend impedindo que operadores vejam DRE/Lucro, Equipe, Configurações ou baixem Backup da base).
+
+---
+
+### Fase 13 — Manual Completo Interativo (`/documentacao`) + Exportação em PDF White-Label
+
+- **Pedido do usuário:** Weder solicitou criar um manual completo de todos os módulos com passo a passo explicativo — em PDF ou preferencialmente uma página interativa (`/documentacao`) — e commitar todo o código-fonte e documentação atualizada no GitHub.
+- **Solução híbrida adotada (Web Interativo + PDF White-Label em 1 clique):**
+  - **Nova página `src/pages/DocumentationPage.tsx`** registrada na rota **`/documentacao`** em `src/App.tsx`, com estilos dedicados e folha **`@media print`** em `src/index.css`;
+  - **11 capítulos passo a passo cobrindo todos os módulos da operação** (Home/Simulador, Pré-Análise KYC/LGPD, Motor de Análise Real Bureau/IA/FIPE, Radar Antifraude, Contratos & Assinatura SHA-256, Portal do Cliente PWA/PIX, Cobranças WhatsApp CDC, CRM de Reativação estilo Facio, Indique e Ganhe & Acordos Self-Service, DRE/Lucro Real & Equipe Blindada, Configurações/Backup/Entrega Limpa);
+  - **Capítulo 12 exclusivo de Implantação White-Label (`/master`):** renderizado **somente** quando aberto via `/documentacao?modo=master` (linkado apenas dentro do cabeçalho autenticado do Painel Master, preservando o sigilo da rota `/master` para o cliente final);
+  - **Recursos interativos:** busca em tempo real por palavra-chave, índice lateral fixo (*sticky TOC*), **checklist passo a passo clicável com persistência em `localStorage`** e barra de progresso, **Matriz de Permissões** (Cliente × Operador Blindado × Dono), **FAQ em acordeão** e botão **Salvar / Imprimir PDF** que gera automaticamente um manual editorial A4 personalizado com a logomarca, nome fantasia, CNPJ e cores da empresa compradora;
+  - **Acesso integrado:** links discretos adicionados no rodapé da Home (`/`), no rodapé da sidebar do `/admin` (*Manual Interativo*) e no topo autenticado do `/master` (*Manual de Implantação*);
+  - Atualização sincronizada de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` + build verificado + commit e push no GitHub.
 
 ---
 

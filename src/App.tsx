@@ -15,6 +15,7 @@ import PreAnalysisPublicPage from "./pages/PreAnalysisPublicPage";
 import ClientPortalPage from "./pages/ClientPortalPage";
 import HomePage from "./pages/HomePage";
 import MasterPanelPage from "./pages/MasterPanelPage";
+import DocumentationPage from "./pages/DocumentationPage";
 import { BrandingProvider, useBranding } from "./lib/theme";
 import { buildWhatsAppUrl } from "./lib/api";
 import DeveloperCredits from "./components/DeveloperCredits";
@@ -79,6 +80,9 @@ function AppRoutes() {
 
       {/* Modern Fintech Home & Simulator */}
       <Route path="/" element={<HomePage />} />
+
+      {/* Interactive Platform Manual & Printable White-Label PDF */}
+      <Route path="/documentacao" element={<DocumentationPage />} />
 
       {/* Public & Individual Pre-Analysis Form */}
       <Route path="/pre-analise" element={<PreAnalysisPublicPage />} />

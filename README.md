@@ -44,6 +44,7 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
   - **🛡️ Radar Antifraude Interno & Lista Restritiva:** cruza automaticamente telefone, endereço, placa e CPF contra toda a base histórica, exibe alertas no relatório da pré-análise e bloqueia automaticamente CPFs/telefones da Lista Restritiva Interna.
   - **👥 Perfis de Equipe (Dono × Operador Blindado) com Comissões:** operadores entram com e-mail/senha, operam pré-análises e cobranças e acumulam comissão automática sobre baixas — **sem acesso ao DRE/Lucro Real, Equipe, Configurações ou Backup da base**.
 - **Score Interno e Limite (`/admin/clientes/:id`)**: cálculo de 0 a 1.000, classificação (*Excelente*, *Bom*, *Regular*, *Ruim*, *Alto risco*), gráfico SVG de evolução e ajuste manual com justificativa.
+- **Manual Interativo Completo + Exportação PDF White-Label (`/documentacao`)**: guia passo a passo de todos os módulos com busca instantânea, índice lateral fixo, **checklist interativo salvo no navegador** com barra de progresso, matriz de permissões (Cliente × Operador × Dono), FAQ interativo e botão **Salvar / Imprimir PDF** em 1 clique herdando automaticamente a logomarca e cores da empresa configuradas no `/master` (com Capítulo 12 de implantação exclusivo acessível apenas por `/documentacao?modo=master` dentro do Painel Master).
 - **Backup e Entrega Limpa (`/admin/configuracoes`)**: **Backup Completo em `.json`** (Cláusula 8.6) e ferramenta **Limpar Dados de Demonstração** (confirmação `LIMPAR`), mantendo os campos de marca/CNPJ/layout bloqueados para edição exclusiva via `/master`.
 
 ---
@@ -77,9 +78,9 @@ Mesmo utilizando a mesma base de código **CredGestão**, cada empresa comprador
 
 | Camada | Tecnologias |
 | --- | --- |
-| **Frontend** | React 18, TypeScript 5.6, Vite 6, React Router 7, Vanilla CSS (`NuFácil White-Label Design Engine` com 5 layouts e Dark Mode), `lucide-react`, `jspdf` / `jspdf-autotable`, `qrcode`, PWA (`manifest.webmanifest` + `sw.js`) |
+| **Frontend** | React 18, TypeScript 5.6, Vite 6, React Router 7, Vanilla CSS (`NuFácil White-Label Design Engine` com 5 layouts, Dark Mode e `@media print` para PDF), `lucide-react`, `jspdf` / `jspdf-autotable`, `qrcode`, PWA (`manifest.webmanifest` + `sw.js`) |
 | **Backend** | Netlify Functions v2 em TypeScript (`.mts`), empacotadas com `esbuild` |
-| **Banco de Dados** | PostgreSQL via `@netlify/database`, com **7 migrações** forward-only em `netlify/database/migrations/` e esquema consolidado em `database/` |
+| **Banco de Dados** | PostgreSQL via `@netlify/database`, com **8 migrações** forward-only (**19 tabelas e 21 índices**) em `netlify/database/migrations/` e esquema consolidado em `database/` |
 | **Arquivos (KYC/Docs)** | `@netlify/blobs` (store privado `credgestao-documents` protegido por token de sessão) |
 
 ---
@@ -138,6 +139,7 @@ npm run build
 | Tela | Rota Local | Acesso Demo |
 | --- | --- | --- |
 | **Home + Simulador** | `http://localhost:5173/` | Público |
+| **Manual Interativo + PDF White-Label** | `http://localhost:5173/documentacao` | Público (Capítulo 12 Master via `/documentacao?modo=master`) |
 | **Pré-Análise + KYC + LGPD** | `http://localhost:5173/pre-analise` | Público (suporta `?ref=CARLOS885`) |
 | **Painel Admin (Gestor / Dono)** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
 | **Painel Admin (Operador Blindado)** | `http://localhost:5173/admin` (aba Operador) | `operador@credgestao.com.br` \| Senha: `op1234` |
@@ -197,9 +199,9 @@ CredGestao/
 ├── src/
 │   ├── components/                     # AntifraudRadarBanner, BrandMark, DeveloperCredits, LoanSimulator, PixModal, PortalEnterpriseCards, RealCreditAnalysisPanel, ScoreVisuals, SignaturePadModal, ThemeToggleButton, PwaInstallBanner
 │   ├── lib/                            # Cliente HTTP (api.ts), gerador de PDFs (pdf.ts) e motor White-Label/Layouts/Temas (theme.tsx)
-│   ├── pages/                          # HomePage, MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage, AdminCrmPage, AdminFinancePage, AdminGrowthSafetyPage e demais /admin/*
+│   ├── pages/                          # HomePage, DocumentationPage (/documentacao), MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage, AdminCrmPage, AdminFinancePage, AdminGrowthSafetyPage e demais /admin/*
 │   ├── App.tsx                         # Roteamento principal + trava de licença Cláusula 8.4
-│   └── index.css                       # Design System NuFácil + 5 Layouts Estruturais + Dark Mode
+│   └── index.css                       # Design System NuFácil + 5 Layouts Estruturais + Dark Mode + @media print PDF
 ├── index.html
 ├── netlify.toml
 ├── package.json

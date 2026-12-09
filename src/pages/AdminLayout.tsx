@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BellRing,
+  BookOpen,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
@@ -414,6 +415,9 @@ export default function AdminLayout() {
           </nav>
 
           <div className="sidebar-footer">
+            <Link to="/documentacao" target="_blank" className="nav-link" style={{ fontSize: 13 }}>
+              <BookOpen size={16} /> Manual Interativo
+            </Link>
             <Link to="/" className="nav-link" style={{ fontSize: 13 }}>
               <Home size={16} /> Ver Site Inicial
             </Link>
