@@ -178,8 +178,19 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `163ea37` | 5 Layouts Estruturais Diferenciados, Créditos Oficiais (`Weder F. da Silva`), Documentação Atualizada e `docs/HISTORICO_CONVERSA.md` |
 | `d68a81c` | Pasta `database/` com `.sql` consolidado de produção + seed demo + guia de backup/restauração |
 | `1498070` | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
-| `3dab24d` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` (7 migrações / 15 tabelas) |
-| *(fechamento)* | Checkpoint final de validação e sincronização com o GitHub (`wederfs40-art/CredGestao`, branch `main`) |
+| `3dab24d` / `c4e2fd2` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` |
+
+---
+
+### Fase 12 — Suíte Enterprise: 5 Diferenciais Comerciais Inovadores Implementados de Ponta a Ponta
+
+- **Pedido do usuário:** Weder perguntou o que mais poderia ser aprimorado como diferencial inovador de alto impacto comercial. Foram propostas 5 ideias de alta conversão B2B e ele aprovou todas (*"gostei de todas..."*).
+- **Entregas implementadas (`8ª Migração` + `19 tabelas / 21 índices`):**
+  1. **🤝 Programa Viral "Indique e Ganhe" (Member-Get-Member):** bons pagadores (Score ≥ 650) recebem código e link rastreado no Portal (`/pre-analise?ref=CODIGO`) com botão WhatsApp; cada indicado aprovado credita bônus + aumento automático de limite ao indicador e aparece no ranking em `/admin/crescimento`.
+  2. **⚡ Acordo & Renegociação Self-Service 24h (PIX):** clientes com parcelas atrasadas visualizam no Portal propostas prontas de **quitação à vista com desconto nos encargos** ou **parcelamento com entrada via PIX**, gerando o PIX Copia e Cola na hora sem constrangimento, com confirmação em 1 clique no `/admin/crescimento`.
+  3. **📊 Painel de Lucro Real / DRE & Previsão 30/60/90 dias (`/admin/financeiro` — exclusivo Dono):** separa exatamente capital devolvido × lucro líquido em juros, calcula ROI real e NPL (> 30d), apresenta gráfico mensal comparativo e exporta todo o extrato em **Excel/CSV**.
+  4. **🛡️ Radar Antifraude Interno & Lista Restritiva:** motor `netlify/functions/lib/antifraud.ts` cruza telefone, endereço, placa e CPF contra toda a base histórica, bloqueia automaticamente CPFs/telefones da Lista Restritiva Interna e exibe banner de alertas dentro de cada relatório de pré-análise.
+  5. **👥 Perfis de Equipe (Dono × Operador Blindado) com Comissões:** login separado por e-mail/senha para operadores/cobradores (demo: `operador@credgestao.com.br` / `op1234`), cálculo automático de comissão sobre baixas registradas e **blindagem total de carteira** (`requireOwner` no backend + ocultação de menus no frontend impedindo que operadores vejam DRE/Lucro, Equipe, Configurações ou baixem Backup da base).
 
 ---
 

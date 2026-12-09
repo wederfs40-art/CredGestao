@@ -4,6 +4,7 @@ import {
   formatCpf,
   formatDbError,
   generatePin,
+  generateReferralCode,
   generateToken,
   getDb,
   getSiteOrigin,
@@ -19,6 +20,7 @@ import {
   recalculateClientScore,
 } from "./lib/scoring.ts";
 import { notifyAdminNewPreAnalysis } from "./lib/collections.ts";
+import { runInternalAntifraudCheck } from "./lib/antifraud.ts";
 
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
@@ -85,6 +87,22 @@ export default async (req: Request, context: Context) => {
         return errorJson(
           "É obrigatório ler e concordar com o Termo de Consentimento e Política de Privacidade (LGPD) antes de enviar.",
           400
+        );
+      }
+
+      // Internal Antifraud Radar cross-check (Blacklist + phone/address/plate links)
+      const antifraud = await runInternalAntifraudCheck({
+        cpf: cpfRaw,
+        phone,
+        address,
+        cep: String(body.cep || ""),
+        vehiclePlate: String(body.vehiclePlate || ""),
+      });
+      if (antifraud.blocked) {
+        return errorJson(
+          antifraud.blockReason ||
+            "Não foi possível concluir o envio automático. Entre em contato com o atendimento.",
+          403
         );
       }
 
@@ -168,7 +186,7 @@ export default async (req: Request, context: Context) => {
       } catch (insertErr: any) {
         const pgCode = insertErr?.cause?.code || insertErr?.code;
         if (pgCode !== "42703") throw insertErr;
-        // Fallback for databases that have not applied migrations 160000/170000 yet
+        // Fallback for databases that have not applied newer migrations yet
         const rows = await db.sql<Record<string, unknown>>`
           INSERT INTO pre_analyses (
             protocol_code, invite_token,
@@ -202,6 +220,43 @@ export default async (req: Request, context: Context) => {
         created = rows[0];
       }
       if (!created) return errorJson("Não foi possível salvar a pré-análise.", 500);
+
+      // Save Antifraud Radar alerts & Viral Referral attribution (safe if migration 20261209100000 applied)
+      try {
+        const refCode = String(body.referralCode || "").trim().toUpperCase();
+        let referrerId: number | null = null;
+        if (refCode) {
+          const [refClient] = await db.sql<{ id: number }>`
+            SELECT id FROM clients WHERE UPPER(referral_code) = ${refCode} LIMIT 1
+          `;
+          if (refClient?.id) {
+            referrerId = Number(refClient.id);
+            const [rulesRow] = await db.sql<{ value: { referralBonusAmount?: number; referralLimitBoost?: number } }>`
+              SELECT value FROM app_settings WHERE key = 'enterprise_rules'
+            `;
+            const bonusAmt = toNum(rulesRow?.value?.referralBonusAmount ?? 100);
+            const boostAmt = toNum(rulesRow?.value?.referralLimitBoost ?? 500);
+            await db.sql`
+              INSERT INTO referrals (
+                referrer_client_id, pre_analysis_id, referral_code,
+                referred_name, referred_cpf, status, bonus_amount, limit_boost_amount
+              ) VALUES (
+                ${referrerId}, ${Number(created.id)}, ${refCode},
+                ${fullName}, ${formatCpf(cpfRaw)}, 'pendente', ${bonusAmt}, ${boostAmt}
+              )
+            `;
+          }
+        }
+        await db.sql`
+          UPDATE pre_analyses
+          SET fraud_alerts_json = ${JSON.stringify(antifraud.alerts)}::jsonb,
+              referred_by_code = ${refCode || null},
+              referred_by_client_id = ${referrerId}
+          WHERE id = ${Number(created.id)}
+        `;
+      } catch {
+        // Optional before migration 20261209100000
+      }
 
       // Attach any pre-uploaded documents to this pre_analysis id
       if (uploadedDocumentIds.length > 0 && created?.id) {
@@ -360,6 +415,40 @@ export default async (req: Request, context: Context) => {
             SET owner_type = 'client', owner_id = ${Number(client.id)}
             WHERE owner_type = 'pre_analysis' AND owner_id = ${id}
           `;
+
+          // Assign unique referral_code and credit viral referral bonus if referred
+          try {
+            const newRefCode = generateReferralCode(String(pre.full_name || "VIP"));
+            await db.sql`
+              UPDATE clients
+              SET referral_code = ${newRefCode},
+                  referred_by_client_id = ${pre.referred_by_client_id ? Number(pre.referred_by_client_id) : null}
+              WHERE id = ${Number(client.id)}
+            `;
+
+            if (pre.referred_by_client_id) {
+              const [convRef] = await db.sql<Record<string, unknown>>`
+                UPDATE referrals
+                SET status = 'convertido',
+                    referred_client_id = ${Number(client.id)},
+                    converted_at = NOW()
+                WHERE pre_analysis_id = ${id} AND status = 'pendente'
+                RETURNING *
+              `;
+              if (convRef) {
+                const bonus = toNum(convRef.bonus_amount);
+                const boost = toNum(convRef.limit_boost_amount);
+                await db.sql`
+                  UPDATE clients
+                  SET referral_bonus_balance = referral_bonus_balance + ${bonus},
+                      suggested_limit_auto = suggested_limit_auto + ${boost}
+                  WHERE id = ${Number(pre.referred_by_client_id)}
+                `;
+              }
+            }
+          } catch {
+            // Optional before migration 20261209100000
+          }
         }
 
         let createdContract: Record<string, unknown> | null = null;

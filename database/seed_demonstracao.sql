@@ -300,9 +300,13 @@ JOIN contracts c ON c.id = i.contract_id
 WHERE i.status = 'pago'
 ON CONFLICT (receipt_code) DO NOTHING;
 
--- E-mails de demonstração para testar campanhas CRM (estilo Facio)
-UPDATE clients SET email = 'carlos.mendes@exemplo.com.br' WHERE cpf = '111.222.333-44' AND email IS NULL;
-UPDATE clients SET email = 'fernanda.alves@exemplo.com.br' WHERE cpf = '222.333.444-55' AND email IS NULL;
-UPDATE clients SET email = 'bruno.ferreira@exemplo.com.br' WHERE cpf = '333.444.555-66' AND email IS NULL;
+-- E-mails e códigos Indique e Ganhe de demonstração
+UPDATE clients SET email = 'carlos.mendes@exemplo.com.br', referral_code = COALESCE(referral_code, 'CARLOS885') WHERE cpf = '111.222.333-44';
+UPDATE clients SET email = 'fernanda.alves@exemplo.com.br', referral_code = COALESCE(referral_code, 'FERNANDA725') WHERE cpf = '222.333.444-55';
+UPDATE clients SET email = 'bruno.ferreira@exemplo.com.br', referral_code = COALESCE(referral_code, 'BRUNO310') WHERE cpf = '333.444.555-66';
+
+INSERT INTO admin_users (name, email, password, role, commission_pct, active) VALUES
+  ('Ana Paula (Cobradora Demo)', 'operador@credgestao.com.br', 'op1234', 'operator', 3.50, TRUE)
+ON CONFLICT (email) DO NOTHING;
 
 COMMIT;

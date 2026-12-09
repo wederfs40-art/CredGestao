@@ -37,6 +37,12 @@ Inclui simulador interativo, pré-análise com KYC e LGPD, motor de **Análise d
 - **Área Exclusiva do Cliente (`/cliente/:token`)**: link individual protegido por **CPF + PIN de 6 dígitos**, cabeçalho temático com **botão de olho para ocultar/mostrar valores**, contratos ativos/encerrados, multa e juros moratórios atualizados, **Assinatura Eletrônica na Tela com Hash SHA-256** no PDF, pagamento via **PIX Copia e Cola + QR Code** e aplicativo instalável (**PWA**).
 - **Cobranças Automáticas pelo WhatsApp (`/admin/cobrancas`)**: régua progressiva em **6 etapas** editáveis, parada automática ao quitar, cron diário às **09h BRT** (`0 12 * * *` UTC), **trava de horário comercial (CDC — padrão 08h às 18h BRT)**, aviso automático ao gestor quando chega nova ficha, webhook de respostas, promessas de pagamento e compatibilidade com `wa.me`, **Evolution API**, **Z-API** e **Meta Cloud API**.
 - **CRM de Reativação & Ofertas Pré-Aprovadas (`/admin/campanhas`)**: radar automático de oportunidades (bons pagadores inativos, renovações VIP, pré-análises favoráveis pendentes e margem livre), **5 campanhas criativas com gatilhos psicológicos** (*Aversão à Perda estilo Facio*, *Mérito VIP*, *Escassez de Reserva*, *Status Score* e *PIX Relâmpago*), gerador de novas copies criativas (IA Gemini/OpenAI ou biblioteca rotativa), **E-mail HTML White-Label ao vivo** (Resend, Brevo, Webhook ou Copiar HTML) + disparo conjunto no **WhatsApp** com controle anti-spam (cooldown).
+- **Suíte Enterprise de Crescimento, Blindagem & Lucro Real (`/admin/crescimento` e `/admin/financeiro`)**:
+  - **🤝 Programa "Indique e Ganhe" Viral:** bons pagadores (Score ≥ 650) recebem link exclusivo no Portal (`/pre-analise?ref=CODIGO`) com compartilhamento no WhatsApp; cada aprovação credita bônus + aumento automático de limite ao indicador.
+  - **⚡ Acordo & Renegociação Self-Service no Portal:** clientes com parcelas atrasadas escolhem **quitação à vista com desconto nos encargos** ou **parcelamento com entrada via PIX** sem constrangimento, gerando o código PIX na hora.
+  - **📊 Painel de Lucro Real (DRE) + Previsão 30/60/90 dias (`/admin/financeiro` — exclusivo Dono):** separa capital devolvido × lucro líquido em juros, calcula ROI real e NPL (> 30d), exibe gráfico mensal comparativo e exporta extrato em **Excel/CSV**.
+  - **🛡️ Radar Antifraude Interno & Lista Restritiva:** cruza automaticamente telefone, endereço, placa e CPF contra toda a base histórica, exibe alertas no relatório da pré-análise e bloqueia automaticamente CPFs/telefones da Lista Restritiva Interna.
+  - **👥 Perfis de Equipe (Dono × Operador Blindado) com Comissões:** operadores entram com e-mail/senha, operam pré-análises e cobranças e acumulam comissão automática sobre baixas — **sem acesso ao DRE/Lucro Real, Equipe, Configurações ou Backup da base**.
 - **Score Interno e Limite (`/admin/clientes/:id`)**: cálculo de 0 a 1.000, classificação (*Excelente*, *Bom*, *Regular*, *Ruim*, *Alto risco*), gráfico SVG de evolução e ajuste manual com justificativa.
 - **Backup e Entrega Limpa (`/admin/configuracoes`)**: **Backup Completo em `.json`** (Cláusula 8.6) e ferramenta **Limpar Dados de Demonstração** (confirmação `LIMPAR`), mantendo os campos de marca/CNPJ/layout bloqueados para edição exclusiva via `/master`.
 
@@ -101,13 +107,13 @@ O ambiente local emula **100% do PostgreSQL, Blobs e Functions sem gastar crédi
    ```
    Aguarde aparecer `VITE ready` e `Local: http://localhost:5173/`. **Mantenha esta janela aberta.**
 
-3. **Janela 2 do Terminal (dentro da pasta `CredGestao`) — Aplicar as 7 migrações no banco local:**
+3. **Janela 2 do Terminal (dentro da pasta `CredGestao`) — Aplicar as 8 migrações no banco local:**
    > O banco PostgreSQL local não aplica migrações automaticamente — rode este comando na primeira vez e sempre que baixar novas migrações com `git pull`.
    ```bash
    npx netlify database migrations apply
    npx netlify database status
    ```
-   Deve exibir **`Applied migrations (7)`** e **`Pending migrations (0)`**.
+   Deve exibir **`Applied migrations (8)`** e **`Pending migrations (0)`**.
 
 4. **Reiniciar rapidamente a Janela 1** (se necessário após a 1ª migração): aperte `Ctrl + C` na Janela 1 e rode `npm run dev` novamente.
 
@@ -132,11 +138,15 @@ npm run build
 | Tela | Rota Local | Acesso Demo |
 | --- | --- | --- |
 | **Home + Simulador** | `http://localhost:5173/` | Público |
-| **Pré-Análise + KYC + LGPD** | `http://localhost:5173/pre-analise` | Público |
-| **Painel Administrativo (Cliente)** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
-| **CRM Reativação & Ofertas** | `http://localhost:5173/admin/campanhas` | Mesma senha do `/admin` |
-| **Painel Master White-Label (Exclusivo Sócios)** | `http://localhost:5173/master` | Senha inicial: `master2026` (ou `MASTER_PASSWORD`) |
-| **Área do Cliente (Demo)** | `http://localhost:5173/cliente/cli-carlos-mendes-8f2a` | CPF: `111.222.333-44` \| PIN: `482910` |
+| **Pré-Análise + KYC + LGPD** | `http://localhost:5173/pre-analise` | Público (suporta `?ref=CARLOS885`) |
+| **Painel Admin (Gestor / Dono)** | `http://localhost:5173/admin` | Senha inicial: `admin123` |
+| **Painel Admin (Operador Blindado)** | `http://localhost:5173/admin` (aba Operador) | `operador@credgestao.com.br` \| Senha: `op1234` |
+| **CRM Reativação & Ofertas** | `http://localhost:5173/admin/campanhas` | Sessão `/admin` |
+| **Indique, Acordos, Antifraude & Equipe** | `http://localhost:5173/admin/crescimento` | Sessão `/admin` (aba Equipe só Dono) |
+| **Lucro Real (DRE) + Fluxo 30/60/90d** | `http://localhost:5173/admin/financeiro` | Exclusivo Gestor (Dono) |
+| **Painel Master White-Label (Sócios)** | `http://localhost:5173/master` | Senha inicial: `master2026` (ou `MASTER_PASSWORD`) |
+| **Portal Cliente Bom Pagador (Indique e Ganhe)** | `http://localhost:5173/cliente/cli-carlos-mendes-8f2a` | CPF: `111.222.333-44` \| PIN: `482910` |
+| **Portal Cliente em Atraso (Acordo Self-Service)** | `http://localhost:5173/cliente/cli-bruno-ferreira-9d1e` | CPF: `333.444.555-66` \| PIN: `159357` |
 
 ---
 
@@ -145,46 +155,49 @@ npm run build
 ```text
 CredGestao/
 ├── database/                           # Estrutura SQL consolidada pronta para VPS/Docker/pgAdmin + guia de backup
-│   ├── README.md                       # Guia completo das 15 tabelas, implantação PostgreSQL e pg_dump/restore
-│   ├── schema_completo_producao.sql    # 15 tabelas + 15 índices + configurações + régua 6 etapas + 5 campanhas CRM (produção limpa)
+│   ├── README.md                       # Guia completo das 19 tabelas, implantação PostgreSQL e pg_dump/restore
+│   ├── schema_completo_producao.sql    # 19 tabelas + 21 índices + configurações + régua + CRM + Enterprise (produção limpa)
 │   └── seed_demonstracao.sql           # Dados fictícios opcionais para testes/demonstração comercial
 ├── docs/
-│   ├── ARQUITETURA_E_RETOMADA.md       # Especificação técnica, White-Label, 5 layouts, CRM e roteiro de retomada
+│   ├── ARQUITETURA_E_RETOMADA.md       # Especificação técnica, White-Label, 5 layouts, CRM, Enterprise e retomada
 │   └── HISTORICO_CONVERSA.md           # Registro cronológico completo de todas as decisões e diálogos do projeto
 ├── netlify/
-│   ├── database/migrations/            # 7 migrações SQL PostgreSQL incrementais (nunca editar aplicadas!)
+│   ├── database/migrations/            # 8 migrações SQL PostgreSQL incrementais (nunca editar aplicadas!)
 │   │   ├── 20261207120000_initial_schema.sql
 │   │   ├── 20261207120500_seed_defaults.sql
 │   │   ├── 20261207140000_fintech_upgrades.sql
 │   │   ├── 20261207160000_real_credit_analysis.sql
 │   │   ├── 20261207170000_contract_compliance.sql
 │   │   ├── 20261207180000_white_label_master.sql
-│   │   └── 20261208100000_crm_reactivation.sql
+│   │   ├── 20261208100000_crm_reactivation.sql
+│   │   └── 20261209100000_enterprise_suite.sql
 │   └── functions/                      # Backend APIs (.mts)
-│       ├── api-admin.mts               # Login admin, KPIs, configurações operacionais, convites, backup e reset demo
+│       ├── api-admin.mts               # Login Dono/Operador, KPIs, configurações, convites, backup (Dono) e reset demo
 │       ├── api-clients.mts             # Clientes, score 0–1000, ajuste manual e PIN
 │       ├── api-collections.mts         # Régua 6 etapas, fila, disparo, logs e webhook WhatsApp
-│       ├── api-contracts.mts           # Contratos, geração de parcelas e baixa de pagamentos
+│       ├── api-contracts.mts           # Contratos, parcelas, baixa de pagamentos e comissão automática por operador
 │       ├── api-credit-analysis.mts     # Bureau, IA Documental OCR e proxy Tabela FIPE
 │       ├── api-crm.mts                 # Radar de reativação, 5 campanhas psicológicas, copy criativa e disparo E-mail/WhatsApp
+│       ├── api-enterprise.mts          # DRE/Lucro Real, Indique e Ganhe, Acordos Self-Service PIX, Antifraude/Blacklist e Equipe
 │       ├── api-files.mts               # Upload e download autenticado via Netlify Blobs
 │       ├── api-master.mts              # Painel Master White-Label, 5 layouts, temas, licença e senhas
 │       ├── api-pix.mts                 # Geração PIX EMV/Gateway e webhook de baixa automática
-│       ├── api-portal.mts              # Área do cliente (CPF+PIN), saldo e assinatura digital
-│       ├── api-pre-analyses.mts        # Ficha pública com LGPD, relatório e aprovação/conversão
+│       ├── api-portal.mts              # Área do cliente (CPF+PIN), saldo, assinatura digital e link Indique e Ganhe
+│       ├── api-pre-analyses.mts        # Ficha pública com LGPD, Radar Antifraude, Indicação, relatório e aprovação
 │       ├── scheduled-collections.mts   # Cron diário 09h BRT (0 12 * * * UTC)
 │       └── lib/
+│           ├── antifraud.ts            # Motor interno de cruzamento de vínculos (CPF/telefone/endereço/placa/blacklist)
 │           ├── collections.ts          # Motor WhatsApp, trava horário CDC e alerta nova ficha
 │           ├── credit-analysis.ts      # Motor Bureau, IA OCR e Score Composto com Hard Rules
 │           ├── crm.ts                  # Motor de E-mail HTML White-Label estilo Facio, Resend/Brevo/Webhook e gerador criativo
-│           ├── db.ts                   # Conexão PostgreSQL, HMAC sessão (admin/portal/master) e formatDbError
+│           ├── db.ts                   # Conexão PostgreSQL, HMAC sessão (owner/operator/portal/master) e formatDbError
 │           ├── fintech.ts              # Cálculo multa/mora, BR Code EMV CRC16 e gateways PIX
 │           └── scoring.ts              # Motor de pontuação 0–1000 e tabela de parcelas
 ├── public/                             # Manifesto PWA, service worker e ícones
 ├── src/
-│   ├── components/                     # BrandMark, DeveloperCredits, LoanSimulator, PixModal, RealCreditAnalysisPanel, ScoreVisuals, SignaturePadModal, ThemeToggleButton, PwaInstallBanner
+│   ├── components/                     # AntifraudRadarBanner, BrandMark, DeveloperCredits, LoanSimulator, PixModal, PortalEnterpriseCards, RealCreditAnalysisPanel, ScoreVisuals, SignaturePadModal, ThemeToggleButton, PwaInstallBanner
 │   ├── lib/                            # Cliente HTTP (api.ts), gerador de PDFs (pdf.ts) e motor White-Label/Layouts/Temas (theme.tsx)
-│   ├── pages/                          # HomePage, MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage, AdminCrmPage e páginas /admin/*
+│   ├── pages/                          # HomePage, MasterPanelPage, PreAnalysisPublicPage, ClientPortalPage, AdminCrmPage, AdminFinancePage, AdminGrowthSafetyPage e demais /admin/*
 │   ├── App.tsx                         # Roteamento principal + trava de licença Cláusula 8.4
 │   └── index.css                       # Design System NuFácil + 5 Layouts Estruturais + Dark Mode
 ├── index.html
@@ -197,10 +210,10 @@ CredGestao/
 
 ## 7. Banco de Dados, Scripts `.sql` e Backups
 
-O repositório mantém **duas formas complementares e 100% sincronizadas** da estrutura PostgreSQL (**15 tabelas + 15 índices**):
+O repositório mantém **duas formas complementares e 100% sincronizadas** da estrutura PostgreSQL (**19 tabelas + 21 índices**):
 
 1. **Migrações incrementais oficiais (`netlify/database/migrations/`):** usadas pelo ambiente Netlify/local (`npx netlify database migrations apply`).
-   > **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo com timestamp maior que `20261208100000`.
+   > **Regra de ouro:** nunca edite, renomeie ou remova uma migração já aplicada em produção. Qualquer alteração futura deve ser criada como um novo arquivo com timestamp maior que `20261209100000`.
    - `20261207120000_initial_schema.sql` — Tabelas base (`app_settings`, `pre_analysis_invites`, `pre_analyses`, `clients`, `score_history`, `contracts`, `installments`, `payments`, `documents`, `collection_rules`, `collection_logs`).
    - `20261207120500_seed_defaults.sql` — Configurações iniciais, régua de 6 etapas e carteira de demonstração.
    - `20261207140000_fintech_upgrades.sql` — Assinatura digital SHA-256, multa/juros moratórios, CEP/KYC e tabela `pix_charges`.
@@ -208,8 +221,9 @@ O repositório mantém **duas formas complementares e 100% sincronizadas** da es
    - `20261207170000_contract_compliance.sql` — Colunas de auditoria de consentimento LGPD (`lgpd_accepted`, `lgpd_accepted_at`, `lgpd_ip`).
    - `20261207180000_white_label_master.sql` — Chaves `branding` (White-Label, layout, tema, cores, Dark Mode e status de licença) e `master_auth` em `app_settings`.
    - `20261208100000_crm_reactivation.sql` — Coluna `email` em `clients`/`pre_analyses`, tabelas `crm_campaigns` e `crm_dispatches`, `email_provider` e 5 campanhas criativas com gatilhos psicológicos.
+   - `20261209100000_enterprise_suite.sql` — Tabelas `referrals`, `renegotiations`, `fraud_blacklist` e `admin_users`, colunas de indicação/antifraude/comissão e chave `enterprise_rules`.
 2. **Esquema consolidado pronto para VPS / Docker / pgAdmin (`database/`):**
-   - [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) — **1 único arquivo `.sql` validado em PostgreSQL** contendo todas as **15 tabelas**, **15 índices**, configurações padrão, régua de 6 etapas e 5 campanhas CRM (produção limpa, sem dados demo).
+   - [`database/schema_completo_producao.sql`](./database/schema_completo_producao.sql) — **1 único arquivo `.sql` validado em PostgreSQL** contendo todas as **19 tabelas**, **21 índices**, configurações padrão, régua de 6 etapas, 5 campanhas CRM e regras Enterprise (produção limpa, sem dados demo).
    - [`database/seed_demonstracao.sql`](./database/seed_demonstracao.sql) — dados fictícios opcionais para testes e apresentação comercial.
    - [`database/README.md`](./database/README.md) — guia completo de implantação SQL e comandos de backup/restauração (`pg_dump` / `psql` + Backup `.json` em `/admin/configuracoes`).
 
@@ -220,6 +234,7 @@ O repositório mantém **duas formas complementares e 100% sincronizadas** da es
 | Arquivo | Rotas | Descrição |
 | --- | --- | --- |
 | `api-master.mts` | `/api/public/branding`, `/api/master/login`, `/api/master/me`, `/api/master/branding` | Identidade White-Label pública e gestão exclusiva de marca, 5 layouts, temas, Dark Mode, licença e senhas |
+| `api-enterprise.mts` | `/api/admin/finance/dre`, `/referrals`, `/renegotiations`, `/antifraud/*`, `/team`, `/enterprise-rules`, `/api/portal/:token/renegotiation/*` | Lucro Real (DRE + CSV), Indique e Ganhe, Acordos Self-Service PIX, Radar Antifraude/Blacklist e Equipe Blindada/Comissões |
 | `api-crm.mts` | `/api/admin/crm/opportunities`, `/campaigns/:id`, `/generate-copy`, `/preview`, `/send`, `/send-batch`, `/dispatches`, `/email-settings` | Radar de reativação, 5 campanhas psicológicas, gerador criativo de copy, E-mail HTML White-Label (Resend/Brevo/Webhook) e WhatsApp |
 | `api-admin.mts` | `/api/admin/login`, `/me`, `/dashboard`, `/settings`, `/invites`, `/backup`, `/clear-demo-data` | Autenticação do cliente, KPIs, configurações operacionais, convites, backup JSON e reset demo |
 | `api-pre-analyses.mts` | `/api/public/pre-analysis`, `/api/public/invite/:token`, `/api/admin/pre-analyses`, `/:id`, `/:id/decide` | Envio público com LGPD + alerta WhatsApp + relatório + aprovação/conversão |

@@ -104,6 +104,10 @@ CREATE TABLE IF NOT EXISTS pre_analyses (
   lgpd_accepted BOOLEAN NOT NULL DEFAULT FALSE,
   lgpd_accepted_at TIMESTAMPTZ,
   lgpd_ip TEXT,
+  -- Indicação Viral & Radar Antifraude Interno
+  referred_by_code TEXT,
+  referred_by_client_id INTEGER,
+  fraud_alerts_json JSONB NOT NULL DEFAULT '[]'::jsonb,
   -- Workflow administrativo
   status TEXT NOT NULL DEFAULT 'nova',
   admin_notes TEXT,
@@ -112,7 +116,7 @@ CREATE TABLE IF NOT EXISTS pre_analyses (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 4. Clientes aprovados (Portal CPF + PIN, Score 0-1000 e limite manual)
+-- 4. Clientes aprovados (Portal CPF + PIN, Score 0-1000, limite manual e Indique e Ganhe)
 CREATE TABLE IF NOT EXISTS clients (
   id SERIAL PRIMARY KEY,
   access_token TEXT NOT NULL UNIQUE,
@@ -123,6 +127,9 @@ CREATE TABLE IF NOT EXISTS clients (
   email TEXT,
   address TEXT,
   access_pin TEXT NOT NULL,
+  referral_code TEXT UNIQUE,
+  referred_by_client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+  referral_bonus_balance NUMERIC(12,2) NOT NULL DEFAULT 0,
   -- Perfil profissional e financeiro
   company_name TEXT,
   profession TEXT,
@@ -337,8 +344,74 @@ CREATE TABLE IF NOT EXISTS crm_dispatches (
   sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- 16. Programa Viral "Indique e Ganhe" (Member-Get-Member)
+CREATE TABLE IF NOT EXISTS referrals (
+  id SERIAL PRIMARY KEY,
+  referrer_client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  pre_analysis_id INTEGER REFERENCES pre_analyses(id) ON DELETE SET NULL,
+  referred_client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+  referral_code TEXT NOT NULL,
+  referred_name TEXT NOT NULL,
+  referred_cpf TEXT,
+  status TEXT NOT NULL DEFAULT 'pendente',
+  bonus_amount NUMERIC(12,2) NOT NULL DEFAULT 100.00,
+  limit_boost_amount NUMERIC(12,2) NOT NULL DEFAULT 500.00,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  converted_at TIMESTAMPTZ,
+  paid_at TIMESTAMPTZ
+);
+
+-- 17. Acordos & Renegociações Self-Service no Portal (PIX)
+CREATE TABLE IF NOT EXISTS renegotiations (
+  id SERIAL PRIMARY KEY,
+  client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+  option_type TEXT NOT NULL DEFAULT 'avista_pix',
+  original_principal NUMERIC(12,2) NOT NULL DEFAULT 0,
+  original_late_charges NUMERIC(12,2) NOT NULL DEFAULT 0,
+  discount_pct NUMERIC(6,2) NOT NULL DEFAULT 0,
+  discount_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  agreed_total NUMERIC(12,2) NOT NULL,
+  down_payment_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  installments_count INTEGER NOT NULL DEFAULT 1,
+  pix_copy_paste TEXT,
+  status TEXT NOT NULL DEFAULT 'pendente',
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  confirmed_at TIMESTAMPTZ
+);
+
+-- 18. Lista Restritiva Interna & Radar Antifraude
+CREATE TABLE IF NOT EXISTS fraud_blacklist (
+  id SERIAL PRIMARY KEY,
+  cpf TEXT,
+  phone TEXT,
+  full_name TEXT,
+  reason TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'bloqueio',
+  created_by TEXT DEFAULT 'Gestor',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 19. Perfis de Equipe (Dono vs Operador/Cobrador Blindado) & Comissões
+CREATE TABLE IF NOT EXISTS admin_users (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'operator',
+  commission_pct NUMERIC(5,2) NOT NULL DEFAULT 3.00,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS recorded_by_user_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS recorded_by_name TEXT,
+  ADD COLUMN IF NOT EXISTS commission_amount NUMERIC(12,2) NOT NULL DEFAULT 0;
+
 -- =============================================================================
--- ÍNDICES DE PERFORMANCE (15)
+-- ÍNDICES DE PERFORMANCE (21)
 -- =============================================================================
 CREATE INDEX IF NOT EXISTS idx_installments_contract ON installments(contract_id);
 CREATE INDEX IF NOT EXISTS idx_installments_client ON installments(client_id);
@@ -355,6 +428,12 @@ CREATE INDEX IF NOT EXISTS idx_credit_checks_client ON credit_checks(client_id);
 CREATE INDEX IF NOT EXISTS idx_crm_dispatches_client ON crm_dispatches(client_id);
 CREATE INDEX IF NOT EXISTS idx_crm_dispatches_pre ON crm_dispatches(pre_analysis_id);
 CREATE INDEX IF NOT EXISTS idx_crm_dispatches_sent ON crm_dispatches(sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_client_id);
+CREATE INDEX IF NOT EXISTS idx_referrals_status ON referrals(status);
+CREATE INDEX IF NOT EXISTS idx_renegotiations_client ON renegotiations(client_id);
+CREATE INDEX IF NOT EXISTS idx_renegotiations_status ON renegotiations(status);
+CREATE INDEX IF NOT EXISTS idx_fraud_blacklist_cpf ON fraud_blacklist(cpf);
+CREATE INDEX IF NOT EXISTS idx_fraud_blacklist_phone ON fraud_blacklist(phone);
 
 -- =============================================================================
 -- CONFIGURAÇÕES INICIAIS PADRÃO (PRODUÇÃO LIMPA)
@@ -411,6 +490,10 @@ INSERT INTO app_settings (key, value) VALUES
   (
     'email_provider',
     '{"provider":"preview_only","fromName":"","fromEmail":"","replyTo":"","resendApiKey":"","brevoApiKey":"","webhookUrl":"","webhookSecret":"","cooldownDays":15,"autoEnabled":false}'::jsonb
+  ),
+  (
+    'enterprise_rules',
+    '{"referralEnabled":true,"referralMinScore":650,"referralBonusAmount":100,"referralLimitBoost":500,"renegotiationEnabled":true,"renegotiationMinDaysOverdue":5,"renegotiationMaxLateDiscountPct":50,"renegotiationMaxInstallments":6,"renegotiationMinDownPaymentPct":25,"antifraudAutoBlockBlacklist":true}'::jsonb
   )
 ON CONFLICT (key) DO NOTHING;
 

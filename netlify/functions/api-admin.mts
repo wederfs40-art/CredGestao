@@ -2,11 +2,13 @@ import type { Config, Context } from "@netlify/functions";
 import {
   errorJson,
   generateToken,
+  getAdminActor,
   getDb,
   getEnv,
   getSiteOrigin,
   json,
   requireAdmin,
+  requireOwner,
   signToken,
   toNum,
 } from "./lib/db.ts";
@@ -18,14 +20,50 @@ export default async (req: Request, _context: Context) => {
   const db = getDb();
 
   try {
-    // POST /api/admin/login
+    // POST /api/admin/login (Supports Owner password-only login OR Team Operator email + password)
     if (path === "/api/admin/login" && req.method === "POST") {
       const body = await req.json().catch(() => ({}));
+      const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "").trim();
 
-      const [settingsRow] = await db.sql<{ value: { adminPassword?: string; companyName?: string; logoDataUrl?: string } }>`
+      const [settingsRow] = await db.sql<{ value: { adminPassword?: string; companyName?: string; logoDataUrl?: string; ownerName?: string } }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
+
+      // Team / Operator login via email + password
+      if (email) {
+        let userRow: Record<string, unknown> | undefined;
+        try {
+          const rows = await db.sql<Record<string, unknown>>`
+            SELECT id, name, email, password, role, active FROM admin_users WHERE LOWER(email) = ${email} LIMIT 1
+          `;
+          userRow = rows[0];
+        } catch {
+          return errorJson("Módulo de equipe ainda não migrado. Execute as migrações do banco.", 400);
+        }
+
+        if (!userRow || !userRow.active || String(userRow.password) !== password) {
+          return errorJson("E-mail ou senha do operador incorretos (ou conta desativada).", 401);
+        }
+
+        const adminRole = userRow.role === "owner" ? "owner" : "operator";
+        const token = signToken({
+          role: "admin",
+          adminRole,
+          userId: Number(userRow.id),
+          userName: String(userRow.name),
+        });
+        return json({
+          token,
+          adminRole,
+          userId: Number(userRow.id),
+          userName: String(userRow.name),
+          companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
+          logoDataUrl: settingsRow?.value?.logoDataUrl || "",
+        });
+      }
+
+      // Classic Owner login (password only)
       const envPassword = getEnv("ADMIN_PASSWORD");
       const expectedPassword = envPassword || settingsRow?.value?.adminPassword || "admin123";
 
@@ -33,9 +71,13 @@ export default async (req: Request, _context: Context) => {
         return errorJson("Senha administrativa incorreta.", 401);
       }
 
-      const token = signToken({ role: "admin" });
+      const ownerName = settingsRow?.value?.ownerName || "Gestor (Dono)";
+      const token = signToken({ role: "admin", adminRole: "owner", userName: ownerName });
       return json({
         token,
+        adminRole: "owner",
+        userId: null,
+        userName: ownerName,
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
         logoDataUrl: settingsRow?.value?.logoDataUrl || "",
       });
@@ -47,11 +89,15 @@ export default async (req: Request, _context: Context) => {
 
     // GET /api/admin/me
     if (path === "/api/admin/me" && req.method === "GET") {
+      const actor = getAdminActor(req);
       const [settingsRow] = await db.sql<{ value: Record<string, unknown> }>`
         SELECT value FROM app_settings WHERE key = 'general'
       `;
       return json({
         authenticated: true,
+        adminRole: actor?.adminRole || "owner",
+        userId: actor?.userId ?? null,
+        userName: actor?.userName || String(settingsRow?.value?.ownerName || "Gestor de Crédito"),
         companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
         ownerName: settingsRow?.value?.ownerName || "Gestor de Crédito",
         logoDataUrl: String(settingsRow?.value?.logoDataUrl || ""),
@@ -197,6 +243,8 @@ export default async (req: Request, _context: Context) => {
       }
 
       if (req.method === "PUT") {
+        const ownerErr = requireOwner(req);
+        if (ownerErr) return ownerErr;
         const body = await req.json();
         if (body.general) {
           const [existing] = await db.sql<{ value: Record<string, unknown> }>`
@@ -251,8 +299,10 @@ export default async (req: Request, _context: Context) => {
       }
     }
 
-    // GET /api/admin/backup (Full operational data export — Contract Clause 8.6 & LGPD)
+    // GET /api/admin/backup (Full operational data export — Owner Only / Wallet Shielding)
     if (path === "/api/admin/backup" && req.method === "GET") {
+      const ownerErr = requireOwner(req);
+      if (ownerErr) return ownerErr;
       const [
         settingsRows,
         clients,
@@ -329,8 +379,10 @@ export default async (req: Request, _context: Context) => {
       });
     }
 
-    // POST /api/admin/clear-demo-data (Wipe operational/demo records while preserving settings & collection rules)
+    // POST /api/admin/clear-demo-data (Owner Only — wipe demo records while preserving settings & rules)
     if (path === "/api/admin/clear-demo-data" && req.method === "POST") {
+      const ownerErr = requireOwner(req);
+      if (ownerErr) return ownerErr;
       const body = await req.json().catch(() => ({}));
       if (String(body.confirmText || "").trim().toUpperCase() !== "LIMPAR") {
         return errorJson('Para confirmar a limpeza, digite exatamente "LIMPAR".', 400);

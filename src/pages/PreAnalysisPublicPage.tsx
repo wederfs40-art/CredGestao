@@ -47,6 +47,7 @@ export default function PreAnalysisPublicPage() {
   const [searchParams] = useSearchParams();
   const initialAmountParam = searchParams.get("amount") || "";
   const initialMonthsParam = searchParams.get("months") || "6";
+  const referralCodeParam = (searchParams.get("ref") || "").trim().toUpperCase();
   const initialModalityParam =
     searchParams.get("modality") === "juros_mensais" ? "juros_mensais" : "amortizacao";
 
@@ -327,6 +328,7 @@ export default function PreAnalysisPublicPage() {
         body: JSON.stringify({
           ...form,
           inviteToken: token || null,
+          referralCode: referralCodeParam || null,
           kycVerified: hasKycSelfie,
           lgpdAccepted: true,
           documentIds: uploadedDocs.map((d) => d.id),
@@ -426,6 +428,17 @@ export default function PreAnalysisPublicPage() {
             </div>
           </div>
         </header>
+
+        {referralCodeParam && (
+          <div className="alert alert-success">
+            <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Indicação VIP aplicada!</strong> Você chegou pelo convite{" "}
+              <code className="mono fw-700">{referralCodeParam}</code> — atendimento prioritário
+              garantido na análise.
+            </span>
+          </div>
+        )}
 
         {/* Interactive Loan Simulator on Step 1 */}
         {step === 1 && (

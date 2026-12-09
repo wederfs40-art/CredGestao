@@ -28,6 +28,7 @@ import {
 import { downloadPreAnalysisReportPdf } from "../lib/pdf";
 import { ScoreGauge, VerdictBadge } from "../components/ScoreVisuals";
 import RealCreditAnalysisPanel from "../components/RealCreditAnalysisPanel";
+import AntifraudRadarBanner from "../components/AntifraudRadarBanner";
 import { useAdmin } from "./AdminLayout";
 
 export default function AdminPreAnalysesPage() {
@@ -434,6 +435,9 @@ export default function AdminPreAnalysesPage() {
                 </button>
               </div>
             </div>
+
+            {/* Internal Antifraud Radar Cross-Check */}
+            <AntifraudRadarBanner preAnalysisId={selectedDetail.id} />
 
             {/* Score & Summary Top Row */}
             <div className="grid-2" style={{ alignItems: "center" }}>

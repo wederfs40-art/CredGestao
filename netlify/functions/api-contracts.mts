@@ -1,5 +1,5 @@
 import type { Config, Context } from "@netlify/functions";
-import { errorJson, getDb, json, requireAdmin, toNum } from "./lib/db.ts";
+import { errorJson, getAdminActor, getDb, json, requireAdmin, toNum } from "./lib/db.ts";
 import { generateInstallmentSchedule, recalculateClientScore } from "./lib/scoring.ts";
 import { syncOverdueStatuses } from "./lib/collections.ts";
 import { getPixConfig, settleInstallmentPayment } from "./lib/fintech.ts";
@@ -119,6 +119,31 @@ export default async (req: Request, _context: Context) => {
         paymentMethod: String(body.paymentMethod || "PIX"),
         notes: String(body.notes || ""),
       });
+
+      // Attribute payment to operator/owner and compute commission if operator
+      try {
+        const actor = getAdminActor(req);
+        const paymentId = Number((result as { payment?: { id?: number } })?.payment?.id || 0);
+        if (paymentId && actor) {
+          let commissionAmt = 0;
+          if (actor.userId) {
+            const [uRow] = await db.sql<{ commission_pct?: number }>`
+              SELECT commission_pct FROM admin_users WHERE id = ${actor.userId}
+            `;
+            const pct = toNum(uRow?.commission_pct || 0);
+            if (pct > 0) commissionAmt = Math.round(amount * (pct / 100) * 100) / 100;
+          }
+          await db.sql`
+            UPDATE payments
+            SET recorded_by_user_id = ${actor.userId},
+                recorded_by_name = ${actor.userName},
+                commission_amount = ${commissionAmt}
+            WHERE id = ${paymentId}
+          `;
+        }
+      } catch {
+        // Optional before migration 20261209100000
+      }
 
       return json({ ok: true, ...result }, 201);
     }

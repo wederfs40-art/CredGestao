@@ -38,6 +38,7 @@ import SignaturePadModal from "../components/SignaturePadModal";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
 import DeveloperCredits from "../components/DeveloperCredits";
+import PortalEnterpriseCards from "../components/PortalEnterpriseCards";
 import { useBranding } from "../lib/theme";
 
 export default function ClientPortalPage() {
@@ -474,6 +475,15 @@ export default function ClientPortalPage() {
             </div>
           </div>
         </div>
+
+        {/* Enterprise Self-Service Renegotiation & Viral "Indique e Ganhe" Cards */}
+        <PortalEnterpriseCards
+          accessToken={token}
+          companyName={branding.tradeName || company.companyName}
+          referral={portalData.referral}
+          hasOverdue={summary.overdueInstallmentsCount > 0}
+          onToast={showToast}
+        />
 
         {/* Navigation Tabs */}
         <div>

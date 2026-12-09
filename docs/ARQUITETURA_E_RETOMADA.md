@@ -147,19 +147,18 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 ## 7. Banco de Dados (`.sql`), Backups e Roadmap
 
 ### Arquivos SQL no Repositório
-- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (**7 arquivos `.sql`**, incluindo `20261208100000_crm_reactivation.sql`, aplicados via `npx netlify database migrations apply`).
-- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (**15 tabelas** + **15 índices** + configurações + régua de 6 etapas + 5 campanhas CRM com gatilhos psicológicos, validado em PostgreSQL real sem dados fictícios).
+- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (**8 arquivos `.sql`**, incluindo `20261209100000_enterprise_suite.sql`, aplicados via `npx netlify database migrations apply`).
+- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (**19 tabelas** + **21 índices** + configurações + régua de 6 etapas + 5 campanhas CRM + regras Enterprise, validado em PostgreSQL real sem dados fictícios).
 - **Dados demo opcionais:** [`database/seed_demonstracao.sql`](../database/seed_demonstracao.sql).
 - **Guia de Backup e Restauração:** [`database/README.md`](../database/README.md) (inclui `pg_dump` / `psql` e Backup `.json` via `/admin/configuracoes`).
-- **CRM de Reativação & Ofertas (`/admin/campanhas`):** implementado em `netlify/functions/lib/crm.ts`, `netlify/functions/api-crm.mts` e `src/pages/AdminCrmPage.tsx` (radar automático de bons pagadores inativos, renovação VIP, pré-análises pendentes, gerador de copies criativas IA/Biblioteca, E-mail HTML White-Label estilo Facio via Resend/Brevo/Webhook e disparo via WhatsApp).
+- **CRM de Reativação & Ofertas (`/admin/campanhas`):** implementado em `netlify/functions/lib/crm.ts`, `netlify/functions/api-crm.mts` e `src/pages/AdminCrmPage.tsx`.
+- **Suíte Enterprise (5 Diferenciais Comerciais):** implementado em `netlify/functions/api-enterprise.mts`, `netlify/functions/lib/antifraud.ts`, `src/pages/AdminFinancePage.tsx` (`/admin/financeiro` — DRE/Lucro Real + CSV), `src/pages/AdminGrowthSafetyPage.tsx` (`/admin/crescimento` — Indique e Ganhe, Acordos Self-Service, Radar Antifraude/Blacklist, Equipe Blindada & Comissões), `src/components/PortalEnterpriseCards.tsx` e `src/components/AntifraudRadarBanner.tsx`.
 
 ### Roadmap Próximas Fases
 
 - [ ] **Empacotamento Docker para VPS Hostinger KVM 2:** adaptador Node/Express/Fastify + driver `pg` + storage volume/MinIO + `docker-compose.yml` com PostgreSQL (já usando `database/schema_completo_producao.sql`) e Evolution API.
 - [ ] **Fase 2 Análise Real:** Open Finance via Pluggy ou Belvo para leitura direta de extrato bancário autorizado pelo cliente.
 - [ ] **Fase 3 Análise Real:** Biometria / Face Match automático (selfie KYC vs. RG/CNH via AWS Rekognition / Caf / Datavalid).
-- [ ] **Relatórios Financeiros:** fluxo de caixa mensal, DRE de juros recebidos vs. capital girado e exportação Excel/CSV.
-- [ ] **Multi-operadores (se contratado):** perfis Admin vs. Operador/Cobrador com controle de permissões e comissão.
 
 ---
 

@@ -91,11 +91,52 @@ export function getBearerToken(req: Request): string | null {
   return null;
 }
 
-export function requireAdmin(req: Request): Response | null {
+export interface AdminActor {
+  role: "admin" | "master";
+  adminRole: "owner" | "operator";
+  userId: number | null;
+  userName: string;
+}
+
+export function getAdminActor(req: Request): AdminActor | null {
   const token = getBearerToken(req);
-  const payload = verifyToken<{ role?: string }>(token);
+  const payload = verifyToken<{
+    role?: string;
+    adminRole?: string;
+    userId?: number;
+    userName?: string;
+  }>(token);
   if (!payload || (payload.role !== "admin" && payload.role !== "master")) {
+    return null;
+  }
+  const adminRole: "owner" | "operator" =
+    payload.role === "master" || payload.adminRole !== "operator" ? "owner" : "operator";
+  return {
+    role: payload.role === "master" ? "master" : "admin",
+    adminRole,
+    userId: typeof payload.userId === "number" ? payload.userId : null,
+    userName: String(payload.userName || (adminRole === "owner" ? "Gestor (Dono)" : "Operador")),
+  };
+}
+
+export function requireAdmin(req: Request): Response | null {
+  const actor = getAdminActor(req);
+  if (!actor) {
     return errorJson("Acesso administrativo não autorizado. Faça login novamente.", 401);
+  }
+  return null;
+}
+
+export function requireOwner(req: Request): Response | null {
+  const actor = getAdminActor(req);
+  if (!actor) {
+    return errorJson("Acesso administrativo não autorizado. Faça login novamente.", 401);
+  }
+  if (actor.adminRole !== "owner") {
+    return errorJson(
+      "Acesso restrito ao Gestor/Dono da empresa. Operadores não têm permissão para visualizar lucro, equipe, configurações ou exportar a base.",
+      403
+    );
   }
   return null;
 }
@@ -138,6 +179,17 @@ export function generatePin(): string {
 
 export function generateToken(prefix: string): string {
   return `${prefix}-${randomBytes(6).toString("hex")}`;
+}
+
+export function generateReferralCode(fullName: string): string {
+  const clean = String(fullName || "VIP")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z]/g, "")
+    .toUpperCase()
+    .slice(0, 6) || "VIP";
+  const suffix = Math.floor(100 + Math.random() * 900);
+  return `${clean}${suffix}`;
 }
 
 export function toNum(val: unknown): number {

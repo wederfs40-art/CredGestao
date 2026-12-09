@@ -245,6 +245,60 @@ export default async (req: Request, context: Context) => {
 
       const upcomingInstallments = installments.filter((i) => i.status !== "pago");
 
+      // Viral Referral Program ("Indique e Ganhe") for eligible good payers
+      let referralInfo: Record<string, unknown> | null = null;
+      try {
+        const [rulesRow] = await db.sql<{
+          value: {
+            referralEnabled?: boolean;
+            referralMinScore?: number;
+            referralBonusAmount?: number;
+            referralLimitBoost?: number;
+          };
+        }>`SELECT value FROM app_settings WHERE key = 'enterprise_rules'`;
+        const rules = rulesRow?.value || {};
+        const enabled = rules.referralEnabled !== false;
+        const minScore = Number(rules.referralMinScore ?? 650);
+        const bonusAmount = toNum(rules.referralBonusAmount ?? 100);
+        const limitBoost = toNum(rules.referralLimitBoost ?? 500);
+        const clientScore = Number(client.score_auto || 0);
+        const hasOverdue = installments.some((i) => i.status === "atrasado");
+
+        if (enabled) {
+          let code = String(client.referral_code || "");
+          if (!code && clientScore >= minScore) {
+            code = `${String(client.full_name || "VIP")
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^A-Za-z]/g, "")
+              .toUpperCase()
+              .slice(0, 6) || "VIP"}${clientId}${Math.floor(10 + Math.random() * 89)}`;
+            await db.sql`UPDATE clients SET referral_code = ${code} WHERE id = ${clientId}`;
+          }
+          const [refStats] = await db.sql<{ total: number; converted: number }>`
+            SELECT
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE status IN ('convertido', 'bonus_pago'))::int AS converted
+            FROM referrals WHERE referrer_client_id = ${clientId}
+          `;
+          referralInfo = {
+            enabled: true,
+            eligible: clientScore >= minScore && !hasOverdue,
+            minScore,
+            clientScore,
+            code,
+            shareUrl: code ? `${url.origin}/pre-analise?ref=${encodeURIComponent(code)}` : "",
+            bonusAmount,
+            limitBoost,
+            bonusBalance: toNum(client.referral_bonus_balance || 0),
+            totalReferrals: Number(refStats?.total || 0),
+            convertedReferrals: Number(refStats?.converted || 0),
+          };
+        }
+      } catch {
+        // Optional before migration 20261209100000
+      }
+
       return json({
         company: {
           companyName: settingsRow?.value?.companyName || "CredGestão Crédito Pessoal",
@@ -268,6 +322,7 @@ export default async (req: Request, context: Context) => {
         upcomingInstallments,
         payments,
         documents,
+        referral: referralInfo,
       });
     }
 
