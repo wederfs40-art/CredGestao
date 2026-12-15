@@ -181,6 +181,7 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `3dab24d` / `c4e2fd2` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` |
 | `f5f2296` | Suíte Enterprise: 5 Diferenciais Comerciais (Indique e Ganhe, Acordos Self-Service PIX, DRE/Lucro Real + CSV, Radar Antifraude/Blacklist, Equipe Blindada & Comissões — 8ª migração, 19 tabelas) |
 | `9c802a9` | Manual Interativo Completo (`/documentacao`) com checklist salvo, busca, Matriz de Permissões, FAQ e exportação PDF White-Label |
+| `64fc0a0` | Kit Pós-Contratação & Desembolso PIX (Tela "Tudo certo! 🎉", 3 PDFs White-Label estilo Facio/QI Tech, E-mail "Eba! Seu depósito foi realizado 💰", 9ª migração) |
 
 ---
 
