@@ -152,12 +152,13 @@ Implementado em `netlify/functions/lib/credit-analysis.ts`, `netlify/functions/a
 ## 7. Banco de Dados (`.sql`), Backups e Roadmap
 
 ### Arquivos SQL no Repositório
-- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (**8 arquivos `.sql`**, incluindo `20261209100000_enterprise_suite.sql`, aplicados via `npx netlify database migrations apply`).
-- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (**19 tabelas** + **21 índices** + configurações + régua de 6 etapas + 5 campanhas CRM + regras Enterprise, validado em PostgreSQL real sem dados fictícios).
+- **Migrações oficiais incrementais (Netlify/Local):** `netlify/database/migrations/` (**9 arquivos `.sql`**, incluindo `20261209120000_disbursement_kit.sql`, aplicados via `npx netlify database migrations apply`).
+- **Estrutura consolidada para VPS / Docker / pgAdmin:** [`database/schema_completo_producao.sql`](../database/schema_completo_producao.sql) (**19 tabelas** + **21 índices** + configurações + régua de 6 etapas + 5 campanhas CRM + regras Enterprise + colunas de Desembolso PIX/Termo, validado em PostgreSQL real sem dados fictícios).
 - **Dados demo opcionais:** [`database/seed_demonstracao.sql`](../database/seed_demonstracao.sql).
 - **Guia de Backup e Restauração:** [`database/README.md`](../database/README.md) (inclui `pg_dump` / `psql` e Backup `.json` via `/admin/configuracoes`).
 - **CRM de Reativação & Ofertas (`/admin/campanhas`):** implementado em `netlify/functions/lib/crm.ts`, `netlify/functions/api-crm.mts` e `src/pages/AdminCrmPage.tsx`.
 - **Suíte Enterprise (5 Diferenciais Comerciais):** implementado em `netlify/functions/api-enterprise.mts`, `netlify/functions/lib/antifraud.ts`, `src/pages/AdminFinancePage.tsx` (`/admin/financeiro` — DRE/Lucro Real + CSV), `src/pages/AdminGrowthSafetyPage.tsx` (`/admin/crescimento` — Indique e Ganhe, Acordos Self-Service, Radar Antifraude/Blacklist, Equipe Blindada & Comissões), `src/components/PortalEnterpriseCards.tsx` e `src/components/AntifraudRadarBanner.tsx`.
+- **Kit Pós-Contratação & Desembolso PIX (Padrão Facio + QI Tech):** implementado em `src/lib/pdf.ts` (3 PDFs White-Label: Contrato Quadros I–V + CET + Certificado Forense, Termo de Autorização e Comprovante PIX estilo QI Tech), `src/components/ContractSuccessModal.tsx` (tela comemorativa *"Tudo certo! 🎉"* + Indique e Ganhe), `src/components/DisbursementModal.tsx`, `netlify/functions/api-contracts.mts` (`POST /api/admin/contracts/:id/disburse`) e `buildDisbursementEmailHtml()` em `netlify/functions/lib/crm.ts` (E-mail *"Eba! Seu depósito foi realizado 💰"*).
 
 ### Roadmap Próximas Fases
 

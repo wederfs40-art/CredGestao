@@ -180,6 +180,7 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 | `1498070` | Módulo CRM de Reativação & Ofertas Pré-Aprovadas (Gatilhos Psicológicos, E-mail HTML White-Label estilo Facio + WhatsApp, 7ª migração) |
 | `3dab24d` / `c4e2fd2` | Revisão e sincronização completa de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` |
 | `f5f2296` | Suíte Enterprise: 5 Diferenciais Comerciais (Indique e Ganhe, Acordos Self-Service PIX, DRE/Lucro Real + CSV, Radar Antifraude/Blacklist, Equipe Blindada & Comissões — 8ª migração, 19 tabelas) |
+| `9c802a9` | Manual Interativo Completo (`/documentacao`) com checklist salvo, busca, Matriz de Permissões, FAQ e exportação PDF White-Label |
 
 ---
 
@@ -198,13 +199,23 @@ O projeto iniciou com um repositório vazio no GitHub (`wederfs40-art/CredGestao
 ### Fase 13 — Manual Completo Interativo (`/documentacao`) + Exportação em PDF White-Label
 
 - **Pedido do usuário:** Weder solicitou criar um manual completo de todos os módulos com passo a passo explicativo — em PDF ou preferencialmente uma página interativa (`/documentacao`) — e commitar todo o código-fonte e documentação atualizada no GitHub.
-- **Solução híbrida adotada (Web Interativo + PDF White-Label em 1 clique):**
+- **Solução híbrida adotada (`9c802a9` — Web Interativo + PDF White-Label em 1 clique):**
   - **Nova página `src/pages/DocumentationPage.tsx`** registrada na rota **`/documentacao`** em `src/App.tsx`, com estilos dedicados e folha **`@media print`** em `src/index.css`;
-  - **11 capítulos passo a passo cobrindo todos os módulos da operação** (Home/Simulador, Pré-Análise KYC/LGPD, Motor de Análise Real Bureau/IA/FIPE, Radar Antifraude, Contratos & Assinatura SHA-256, Portal do Cliente PWA/PIX, Cobranças WhatsApp CDC, CRM de Reativação estilo Facio, Indique e Ganhe & Acordos Self-Service, DRE/Lucro Real & Equipe Blindada, Configurações/Backup/Entrega Limpa);
-  - **Capítulo 12 exclusivo de Implantação White-Label (`/master`):** renderizado **somente** quando aberto via `/documentacao?modo=master` (linkado apenas dentro do cabeçalho autenticado do Painel Master, preservando o sigilo da rota `/master` para o cliente final);
-  - **Recursos interativos:** busca em tempo real por palavra-chave, índice lateral fixo (*sticky TOC*), **checklist passo a passo clicável com persistência em `localStorage`** e barra de progresso, **Matriz de Permissões** (Cliente × Operador Blindado × Dono), **FAQ em acordeão** e botão **Salvar / Imprimir PDF** que gera automaticamente um manual editorial A4 personalizado com a logomarca, nome fantasia, CNPJ e cores da empresa compradora;
-  - **Acesso integrado:** links discretos adicionados no rodapé da Home (`/`), no rodapé da sidebar do `/admin` (*Manual Interativo*) e no topo autenticado do `/master` (*Manual de Implantação*);
-  - Atualização sincronizada de `README.md`, `docs/ARQUITETURA_E_RETOMADA.md` e `docs/HISTORICO_CONVERSA.md` + build verificado + commit e push no GitHub.
+  - **11 capítulos passo a passo cobrindo todos os módulos da operação** + **Capítulo 12 exclusivo de Implantação White-Label (`/documentacao?modo=master`)** acessível apenas por dentro do `/master`;
+  - **Recursos interativos:** busca em tempo real, índice lateral fixo (*sticky TOC*), checklist passo a passo salvo em `localStorage` com barra de progresso, Matriz de Permissões, FAQ em acordeão e botão **Salvar / Imprimir PDF** White-Label em A4.
+
+---
+
+### Fase 14 — Experiência Pós-Contratação, Kit Oficial de 3 PDFs (Facio + QI Tech) e E-mail de Depósito Realizado
+
+- **Referência real compartilhada pelo usuário:** Weder compartilhou 3 telas reais de uma contratação na **Facio / QI Tech** (tela comemorativa *"Tudo certo! 🎉"* com Indique e Ganhe, e-mail *"Eba! Seu depósito foi realizado 💰"* e Comprovante de Transação PIX da QI Tech) além do conteúdo completo do Contrato (CCB) e do Termo de Autorização de Transferência.
+- **Entregas implementadas (`9ª Migração — 20261209120000_disbursement_kit.sql`):**
+  1. **Kit Oficial de 3 PDFs 100% White-Label (`src/lib/pdf.ts`):**
+     - **PDF 1 (`downloadContractPdf`):** Contrato de Crédito Pessoal completo com **Quadros I a V**, cálculo de **CET Mensal e Anual exponencial**, Cláusulas 1ª a 9ª (incluindo Liquidação Antecipada, Direito de Arrependimento 7 dias CDC, MP 2.200-2/2001 e LGPD Lei 13.709/2018), **Anexo I – Cronograma de Pagamentos**, **Certificado Forense de Assinatura Eletrônica** (Hash SHA-256, IP, Plataforma, Dispositivo e Data/Hora) e rodapé numerado em todas as páginas;
+     - **PDF 2 (`downloadAuthorizationTermPdf`):** **Termo de Autorização de Pagamento e Transferência (PIX / Cobrança)** com Número do Documento, Hash SHA-256 original, blocos Cliente/Contrato/Credora/Conta, selo **Assinatura Eletrônica Avançada Verificada** e cláusulas completas (Autorização, Tentativas Adicionais, Reconhecimento, Comunicação, Prazo, Revogação e Declarações);
+     - **PDF 3 (`downloadDisbursementReceiptPdf`):** **Comprovante de Transação PIX** fiel ao visual da QI Tech (topo colorido da marca, selo `$`, **PAGAMENTO VIA PIX + Valor**, blocos **Origem** e **Destino** e rodapé tracejado com **Código de Autenticação UUID**).
+  2. **Tela Comemorativa "Tudo certo! 🎉" (`src/components/ContractSuccessModal.tsx`):** aberta automaticamente no Portal do Cliente assim que o cliente assina o contrato, exibindo o banner **Indique e Ganhe** em destaque âmbar no pico de satisfação + resumo em 3 linhas + download rápido dos 3 PDFs.
+  3. **Fluxo de Desembolso PIX & E-mail "Eba! Seu depósito foi realizado 💰" (`POST /api/admin/contracts/:id/disburse`, `buildDisbursementEmailHtml()` em `lib/crm.ts` e `src/components/DisbursementModal.tsx`):** permite ao gestor/operador confirmar o envio do dinheiro em `/admin/clientes/:id`, gerar o Código de Autenticação UUID, visualizar ao vivo o **Comprovante QI Tech** e o **E-mail HTML White-Label estilo Facio** (com dica *"Pagou antes? Pagou menos juros!"* + card *Indique e Ganhe*) e disparar por E-mail + WhatsApp em 1 clique.
 
 ---
 

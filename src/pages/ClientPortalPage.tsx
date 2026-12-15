@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileCheck2,
   FileText,
   KeyRound,
   Lock,
@@ -16,6 +17,7 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import {
   apiFetch,
@@ -30,11 +32,17 @@ import {
   setPortalToken,
   translateCategory,
 } from "../lib/api";
-import { downloadContractPdf, downloadReceiptPdf } from "../lib/pdf";
+import {
+  downloadAuthorizationTermPdf,
+  downloadContractPdf,
+  downloadDisbursementReceiptPdf,
+  downloadReceiptPdf,
+} from "../lib/pdf";
 import { InstallmentStatusBadge } from "../components/ScoreVisuals";
 import PwaInstallBanner from "../components/PwaInstallBanner";
 import PixModal from "../components/PixModal";
 import SignaturePadModal from "../components/SignaturePadModal";
+import ContractSuccessModal from "../components/ContractSuccessModal";
 import BrandMark from "../components/BrandMark";
 import ThemeToggleButton from "../components/ThemeToggleButton";
 import DeveloperCredits from "../components/DeveloperCredits";
@@ -65,8 +73,9 @@ export default function ClientPortalPage() {
   const [pixModalData, setPixModalData] = useState<{ charge: any; breakdown: any; subtitle: string } | null>(null);
   const [loadingPixId, setLoadingPixId] = useState<number | null>(null);
 
-  // Signature modal state
+  // Signature & Celebratory Post-Signature modal state
   const [signingContract, setSigningContract] = useState<any>(null);
+  const [celebratingContract, setCelebratingContract] = useState<any>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [hideValues, setHideValues] = useState(false);
 
@@ -152,16 +161,40 @@ export default function ClientPortalPage() {
 
   async function handleSignContract(signatureDataUrl: string) {
     if (!signingContract) return;
-    await apiFetch(
+    const signedRes = await apiFetch<{
+      signedAt: string;
+      signatureIp: string;
+      signatureHash: string;
+      signaturePlatform?: string;
+      signatureDevice?: string;
+      authorizationTermCode?: string;
+      authorizationTermHash?: string;
+    }>(
       `/api/portal/${encodeURIComponent(token)}/contracts/${signingContract.id}/sign`,
       {
         method: "POST",
         authMode: "portal",
         portalAccessToken: token,
-        body: JSON.stringify({ signatureDataUrl, acceptedTerms: true }),
+        body: JSON.stringify({
+          signatureDataUrl,
+          acceptedTerms: true,
+          deviceLabel: navigator.userAgent.slice(0, 72),
+        }),
       }
     );
+    const signedCopy = {
+      ...signingContract,
+      signed_at: signedRes.signedAt,
+      signature_data_url: signatureDataUrl,
+      signature_ip: signedRes.signatureIp,
+      signature_hash: signedRes.signatureHash,
+      signature_platform: signedRes.signaturePlatform,
+      signature_device: signedRes.signatureDevice,
+      authorization_term_code: signedRes.authorizationTermCode,
+      authorization_term_hash: signedRes.authorizationTermHash,
+    };
     showToast("Contrato assinado digitalmente! Certificado já disponível no PDF.");
+    setCelebratingContract(signedCopy);
     await loadPortalData();
   }
 
@@ -561,6 +594,11 @@ export default function ClientPortalPage() {
                           ) : (
                             <span className="badge badge-warning">Aguardando Assinatura</span>
                           )}
+                          {c.disbursed_at && (
+                            <span className="badge badge-success">
+                              Depósito Realizado ✓
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-muted" style={{ marginTop: 4 }}>
                           {c.modality === "juros_mensais"
@@ -580,12 +618,34 @@ export default function ClientPortalPage() {
                             <PenTool size={14} /> Assinar Contrato na Tela
                           </button>
                         )}
+                        {(c.signed_at || c.disbursed_at) && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setCelebratingContract(c)}
+                          >
+                            <Sparkles size={14} /> Resumo &amp; Indique
+                          </button>
+                        )}
                         <button
                           className="btn btn-secondary btn-sm"
-                          onClick={() => downloadContractPdf(company.companyName, client, c)}
+                          onClick={() => downloadContractPdf(branding.tradeName || company.companyName, client, c, branding)}
                         >
-                          <Download size={14} /> Baixar Contrato PDF
+                          <Download size={14} /> Contrato PDF
                         </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => downloadAuthorizationTermPdf(branding.tradeName || company.companyName, client, c, branding)}
+                        >
+                          <FileCheck2 size={14} /> Termo PDF
+                        </button>
+                        {c.disbursed_at && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => downloadDisbursementReceiptPdf(branding.tradeName || company.companyName, client, c, branding)}
+                          >
+                            <Receipt size={14} /> Comprovante PIX
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -786,7 +846,7 @@ export default function ClientPortalPage() {
                           <td>
                             <button
                               className="btn btn-secondary btn-sm"
-                              onClick={() => downloadReceiptPdf(company.companyName, client, p)}
+                              onClick={() => downloadReceiptPdf(branding.tradeName || company.companyName, client, p, branding)}
                             >
                               <Download size={13} /> Recibo PDF
                             </button>
@@ -805,12 +865,12 @@ export default function ClientPortalPage() {
               <div className="card">
                 <div className="card-header">
                   <h2 className="card-title flex-row">
-                    <FileText size={16} /> Contratos Disponíveis em PDF
+                    <FileText size={16} /> Kit Oficial de Documentos por Contrato (3 PDFs)
                   </h2>
                 </div>
                 <div className="stack-sm">
                   {contracts.map((c: any) => (
-                    <div key={c.id} className="file-chip">
+                    <div key={c.id} className="file-chip" style={{ flexWrap: "wrap", gap: 10 }}>
                       <div>
                         <div className="fw-600">
                           Contrato {c.contract_code} — {formatBRL(c.principal_amount)}
@@ -818,9 +878,10 @@ export default function ClientPortalPage() {
                         <div className="text-xs text-muted">
                           Emitido em {formatDateBR(c.start_date)} • {c.term_months} parcelas{" "}
                           {c.signed_at ? "• Assinado Digitalmente ✓" : "• Pendente assinatura"}
+                          {c.disbursed_at ? " • Depósito PIX ✓" : ""}
                         </div>
                       </div>
-                      <div className="flex-row">
+                      <div className="flex-row flex-wrap">
                         {!c.signed_at && (
                           <button
                             className="btn btn-secondary btn-sm"
@@ -831,10 +892,24 @@ export default function ClientPortalPage() {
                         )}
                         <button
                           className="btn btn-primary btn-sm"
-                          onClick={() => downloadContractPdf(company.companyName, client, c)}
+                          onClick={() => downloadContractPdf(branding.tradeName || company.companyName, client, c, branding)}
                         >
-                          <Download size={14} /> Baixar PDF
+                          <Download size={13} /> Contrato
                         </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => downloadAuthorizationTermPdf(branding.tradeName || company.companyName, client, c, branding)}
+                        >
+                          <FileCheck2 size={13} /> Termo
+                        </button>
+                        {c.disbursed_at && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => downloadDisbursementReceiptPdf(branding.tradeName || company.companyName, client, c, branding)}
+                          >
+                            <Receipt size={13} /> Comprovante PIX
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -893,6 +968,17 @@ export default function ClientPortalPage() {
         clientName={client.full_name}
         clientCpf={client.cpf}
         onSign={handleSignContract}
+      />
+
+      <ContractSuccessModal
+        open={Boolean(celebratingContract)}
+        onClose={() => setCelebratingContract(null)}
+        companyName={branding.tradeName || company.companyName}
+        branding={branding}
+        client={client}
+        contract={celebratingContract}
+        referral={portalData.referral}
+        onToast={showToast}
       />
 
       {toast && <div className="toast">{toast}</div>}

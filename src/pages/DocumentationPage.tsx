@@ -283,8 +283,9 @@ export default function DocumentationPage() {
           "Score interno de 0 a 1.000 em 5 faixas: Excelente, Bom, Regular, Ruim e Alto risco",
           "Gráfico de evolução histórica do score e possibilidade de ajuste manual (override) com justificativa",
           "Emissão de novos contratos em Tabela Price (parcelas fixas) ou Juros Mensais + Capital no final",
+          "Kit Oficial de 3 PDFs White-Label por contrato: Contrato completo (Quadros I–V, CET, Cláusulas, Anexo I e Certificado Forense SHA-256), Termo de Autorização de Pagamento e Comprovante de Transação PIX (estilo QI Tech)",
+          "Confirmação de Depósito PIX com disparo automático do E-mail 'Eba! Seu depósito foi realizado 💰' (com dica de desconto antecipado + card Indique e Ganhe) e notificação WhatsApp",
           "Baixa rápida de parcelas (total ou parcial) com geração automática de recibo e comissão de operador",
-          "Redefinição de PIN de 6 dígitos e cópia do link do Portal em 1 clique",
         ],
         steps: [
           {
@@ -295,12 +296,18 @@ export default function DocumentationPage() {
           },
           {
             id: "s5-2",
-            title: "Enviar o Link Exclusivo + PIN pelo WhatsApp",
+            title: "Enviar o Link Exclusivo + PIN e Coletar Assinatura Digital",
             detail:
-              "No topo da ficha do cliente, copie o link individual (/cliente/cli-...) e o PIN de 6 dígitos ou clique no botão de envio direto no WhatsApp.",
+              "Envie o link individual (/cliente/cli-...) e o PIN pelo WhatsApp. Assim que o cliente assinar na tela, o Portal exibe a tela comemorativa 'Tudo certo! 🎉' com banner Indique e Ganhe e libera o Contrato + Termo assinados.",
           },
           {
             id: "s5-3",
+            title: "Confirmar Depósito PIX & Disparar Kit de 3 Documentos",
+            detail:
+              "No card do contrato em /admin/clientes/:id, clique em 'Confirmar Depósito PIX', informe banco/chave destino e confirme. O sistema gera o Comprovante PIX (com Código de Autenticação UUID) e dispara o E-mail 'Eba! Seu depósito foi realizado 💰' + WhatsApp.",
+          },
+          {
+            id: "s5-4",
             title: "Registrar Pagamentos e Acompanhar Recálculo",
             detail:
               "Ao dar baixa em uma parcela paga, o saldo devedor é atualizado na hora, a parcela sai da fila de cobrança e o score do cliente é recalculado automaticamente.",

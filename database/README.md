@@ -8,7 +8,7 @@ Esta pasta reúne o **esquema SQL consolidado e pronto para produção** do Post
 
 | Local | Finalidade | Quando usar |
 | --- | --- | --- |
-| [`netlify/database/migrations/`](../netlify/database/migrations/) | **8 migrações oficiais incrementais** (executadas na ordem por data) | Ambiente **Netlify / local (`npm run dev` + `npx netlify database migrations apply`)**. **Nunca editar ou apagar** arquivos já aplicados. |
+| [`netlify/database/migrations/`](../netlify/database/migrations/) | **9 migrações oficiais incrementais** (executadas na ordem por data) | Ambiente **Netlify / local (`npm run dev` + `npx netlify database migrations apply`)**. **Nunca editar ou apagar** arquivos já aplicados. |
 | [`database/schema_completo_producao.sql`](./schema_completo_producao.sql) | **Esquema consolidado completo em 1 único `.sql`** (todas as **19 tabelas** + **21 índices** + configurações + régua 6 etapas + 5 campanhas CRM + regras Enterprise, **sem dados fictícios**) | Implantação limpa de um **novo cliente** em **VPS Hostinger KVM 2 / Docker / PostgreSQL puro / pgAdmin / DBeaver**. |
 | [`database/seed_demonstracao.sql`](./seed_demonstracao.sql) | **Dados fictícios de demonstração** (2 pré-análises, 3 clientes, contratos, parcelas e pagamentos) | Apenas para ambientes de teste ou apresentação comercial após rodar o `schema_completo_producao.sql`. |
 
@@ -21,7 +21,7 @@ Esta pasta reúne o **esquema SQL consolidado e pronto para produção** do Post
 3. `pre_analyses` — Fichas completas (6 etapas, KYC, LGPD, Bureau, IA OCR, FIPE, Score Composto, Indicação e Alertas Antifraude)
 4. `clients` — Carteira de clientes aprovados (token, CPF + PIN, e-mail, score 0–1.000, limite manual e Indique e Ganhe)
 5. `score_history` — Evolução histórica do score de cada cliente
-6. `contracts` — Contratos (Price/Amortização ou Juros Mensais, multa/juros moratórios e assinatura eletrônica SHA-256)
+6. `contracts` — Contratos (Price/Amortização ou Juros Mensais, multa/juros moratórios, assinatura eletrônica SHA-256 + plataforma/dispositivo, Termo de Autorização e comprovante de desembolso PIX)
 7. `installments` — Parcelas e controle de vencimento/quitação
 8. `payments` — Pagamentos confirmados, códigos de recibo, operador responsável e comissão
 9. `pix_charges` — Cobranças PIX EMV / Gateway e baixa automática por webhook

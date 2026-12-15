@@ -99,6 +99,18 @@ export default async (req: Request, context: Context) => {
       const signedIso = new Date().toISOString();
       const clientIp = context.ip || req.headers.get("x-forwarded-for") || "0.0.0.0";
       const userAgent = (req.headers.get("user-agent") || "unknown").slice(0, 220);
+      const uaLower = userAgent.toLowerCase();
+      const platform = uaLower.includes("android")
+        ? "android"
+        : uaLower.includes("iphone") || uaLower.includes("ipad")
+        ? "ios"
+        : uaLower.includes("windows")
+        ? "windows"
+        : uaLower.includes("mac os")
+        ? "macos"
+        : "web";
+      const deviceHint = String(body.deviceLabel || "").trim() || userAgent.slice(0, 72);
+      const paymentAuthorizationMode = String(body.paymentAuthorizationMode || "PIX").trim();
 
       const digestInput = [
         contract.contract_code,
@@ -112,6 +124,12 @@ export default async (req: Request, context: Context) => {
       ].join("|");
       const signatureHash = createHash("sha256").update(digestInput).digest("hex").toUpperCase();
 
+      const termCode = `TERM-${String(contract.contract_code)}-${signedIso.replace(/\D/g, "").slice(0, 14)}`;
+      const termHash = createHash("sha256")
+        .update(`${termCode}|${contract.contract_code}|${contract.cpf}|${paymentAuthorizationMode}|${signedIso}|${clientIp}`)
+        .digest("hex")
+        .toUpperCase();
+
       await db.sql`
         UPDATE contracts
         SET
@@ -124,11 +142,31 @@ export default async (req: Request, context: Context) => {
         WHERE id = ${contractId}
       `;
 
+      // Persist extended forensic & authorization term fields (available after migration 9)
+      try {
+        await db.sql`
+          UPDATE contracts
+          SET
+            signature_platform = ${platform},
+            signature_device = ${deviceHint},
+            authorization_term_code = ${termCode},
+            authorization_term_hash = ${termHash},
+            payment_authorization_mode = ${paymentAuthorizationMode}
+          WHERE id = ${contractId}
+        `;
+      } catch {
+        // Optional before migration 20261209120000
+      }
+
       return json({
         ok: true,
         signedAt: signedIso,
         signatureIp: clientIp,
         signatureHash,
+        signaturePlatform: platform,
+        signatureDevice: deviceHint,
+        authorizationTermCode: termCode,
+        authorizationTermHash: termHash,
       });
     }
 
@@ -141,11 +179,22 @@ export default async (req: Request, context: Context) => {
       const pixConfig = await getPixConfig();
 
       const clientId = session.clientId;
-      const [client] = await db.sql<Record<string, unknown>>`
-        SELECT id, full_name, cpf, phone, address, created_at
-        FROM clients
-        WHERE id = ${clientId} AND access_token = ${accessToken}
-      `;
+      let client: Record<string, unknown> | undefined;
+      try {
+        const [cRow] = await db.sql<Record<string, unknown>>`
+          SELECT id, full_name, cpf, phone, email, address, created_at
+          FROM clients
+          WHERE id = ${clientId} AND access_token = ${accessToken}
+        `;
+        client = cRow;
+      } catch {
+        const [cRow] = await db.sql<Record<string, unknown>>`
+          SELECT id, full_name, cpf, phone, address, created_at
+          FROM clients
+          WHERE id = ${clientId} AND access_token = ${accessToken}
+        `;
+        client = cRow;
+      }
       if (!client) return errorJson("Cliente não encontrado.", 404);
 
       const [settingsRow] = await db.sql<{ value: { companyName?: string; ownerName?: string; ownerPhone?: string; logoDataUrl?: string } }>`

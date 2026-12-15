@@ -2,14 +2,17 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Banknote,
   CheckCircle2,
   Copy,
   Download,
   ExternalLink,
+  FileCheck2,
   KeyRound,
   MessageCircle,
   Plus,
   QrCode,
+  Receipt,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
@@ -25,7 +28,12 @@ import {
   getDocumentDownloadUrl,
   translateCategory,
 } from "../lib/api";
-import { downloadContractPdf, downloadReceiptPdf } from "../lib/pdf";
+import {
+  downloadAuthorizationTermPdf,
+  downloadContractPdf,
+  downloadDisbursementReceiptPdf,
+  downloadReceiptPdf,
+} from "../lib/pdf";
 import {
   ClassificationBadge,
   InstallmentStatusBadge,
@@ -33,7 +41,9 @@ import {
   ScoreGauge,
 } from "../components/ScoreVisuals";
 import PixModal from "../components/PixModal";
+import DisbursementModal from "../components/DisbursementModal";
 import { useAdmin } from "./AdminLayout";
+import { useBranding } from "../lib/theme";
 
 const FACTOR_LABELS: Array<{ key: string; label: string }> = [
   { key: "pontualidade", label: "Pontualidade nos pagamentos" },
@@ -48,6 +58,7 @@ const FACTOR_LABELS: Array<{ key: string; label: string }> = [
 export default function AdminClientDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { companyName, showToast } = useAdmin();
+  const { branding } = useBranding();
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -84,13 +95,14 @@ export default function AdminClientDetailPage() {
   const [payNotes, setPayNotes] = useState("");
   const [savingPay, setSavingPay] = useState(false);
 
-  // PIX modal
+  // PIX modal & Disbursement PIX Kit modal
   const [pixModalData, setPixModalData] = useState<{
     charge: any;
     breakdown: any;
     subtitle: string;
   } | null>(null);
   const [loadingPixId, setLoadingPixId] = useState<number | null>(null);
+  const [disbursingContract, setDisbursingContract] = useState<any>(null);
 
   const [uploadingDoc, setUploadingDoc] = useState(false);
 
@@ -528,6 +540,14 @@ export default function AdminClientDetailPage() {
                     ) : (
                       <span className="badge badge-warning">Aguardando Assinatura</span>
                     )}
+                    {c.disbursed_at && (
+                      <span
+                        className="badge badge-success"
+                        title={`Depósito PIX em ${formatDateTimeBR(c.disbursed_at)} • Auth: ${c.disbursement_auth_code || "—"}`}
+                      >
+                        <Banknote size={12} /> Depósito PIX ✓
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-muted" style={{ marginTop: 3 }}>
                     Original: <strong className="mono">{formatBRL(c.principal_amount)}</strong> •
@@ -543,12 +563,35 @@ export default function AdminClientDetailPage() {
                     {c.modality === "juros_mensais" ? "Juros mensais + capital no final" : "Amortização + Juros"})
                   </div>
                 </div>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => downloadContractPdf(companyName, client, c)}
-                >
-                  <Download size={14} /> Contrato PDF
-                </button>
+                <div className="flex-row flex-wrap">
+                  <button
+                    className={`btn btn-sm ${c.disbursed_at ? "btn-secondary" : "btn-primary"}`}
+                    onClick={() => setDisbursingContract(c)}
+                  >
+                    <Banknote size={14} />{" "}
+                    {c.disbursed_at ? "Kit & Comprovante PIX" : "Confirmar Depósito PIX"}
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => downloadContractPdf(companyName, client, c, branding)}
+                  >
+                    <Download size={14} /> Contrato PDF
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => downloadAuthorizationTermPdf(companyName, client, c, branding)}
+                  >
+                    <FileCheck2 size={14} /> Termo PDF
+                  </button>
+                  {c.disbursed_at && (
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => downloadDisbursementReceiptPdf(companyName, client, c, branding)}
+                    >
+                      <Receipt size={14} /> Comprovante
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="table-wrap">
@@ -1040,6 +1083,20 @@ export default function AdminClientDetailPage() {
         isAdmin
         onConfirmAdminPix={handleConfirmPix}
       />
+
+      {/* PIX Disbursement & 3-PDF Kit Modal (QI Tech + Facio Email) */}
+      {disbursingContract && (
+        <DisbursementModal
+          open={Boolean(disbursingContract)}
+          onClose={() => setDisbursingContract(null)}
+          companyName={branding.tradeName || companyName}
+          branding={branding}
+          client={client}
+          contract={disbursingContract}
+          onDisbursed={loadClient}
+          onToast={showToast}
+        />
+      )}
     </div>
   );
 }

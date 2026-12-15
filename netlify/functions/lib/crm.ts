@@ -242,6 +242,189 @@ export function buildWhiteLabelEmailHtml(params: {
 </html>`;
 }
 
+/**
+ * Transactional White-Label Email: "Eba! Seu depósito foi realizado 💰"
+ * Inspired by Facio's high-trust disbursement confirmation email with early-payment incentive & referral CTA.
+ */
+export function buildDisbursementEmailHtml(params: {
+  branding: BrandingSnap;
+  clientName: string;
+  contractCode: string;
+  principalAmount: number;
+  firstDueAmount: number;
+  disbursedDateLabel: string;
+  firstDueDateLabel: string;
+  destinationBankLabel: string;
+  paymentMethodLabel: string;
+  authCode: string;
+  portalUrl: string;
+  referralUrl?: string;
+  referralBonusAmount?: number;
+}): string {
+  const {
+    branding,
+    clientName,
+    contractCode,
+    principalAmount,
+    firstDueAmount,
+    disbursedDateLabel,
+    firstDueDateLabel,
+    destinationBankLabel,
+    paymentMethodLabel,
+    authCode,
+    portalUrl,
+    referralUrl,
+    referralBonusAmount = 30,
+  } = params;
+  const primary = branding.primaryColor || "#2443C4";
+  const accent = branding.accentColor || "#00B67A";
+  const firstName = escapeHtml(String(clientName || "Cliente").split(" ")[0]);
+  const logo = branding.logoDarkDataUrl || branding.logoDataUrl || "";
+  const companyFooter = [
+    branding.legalName || branding.tradeName,
+    branding.cnpj ? `CNPJ ${branding.cnpj}` : "",
+    branding.officialAddress || "",
+    branding.officialPhone ? `WhatsApp ${branding.officialPhone}` : "",
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eba! Seu depósito foi realizado — ${escapeHtml(branding.tradeName)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:${primary};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#141418;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${primary};padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,0.18);">
+          <tr>
+            <td style="padding:30px 28px 10px;text-align:center;">
+              ${
+                logo
+                  ? `<img src="${logo}" alt="${escapeHtml(branding.tradeName)}" style="max-height:36px;max-width:170px;margin-bottom:14px;display:inline-block;" />`
+                  : `<div style="font-size:15px;font-weight:800;color:${primary};margin-bottom:12px;letter-spacing:-0.02em;">${escapeHtml(branding.tradeName)}</div>`
+              }
+              <h1 style="margin:0 0 12px;font-size:23px;line-height:1.25;font-weight:800;color:#141418;letter-spacing:-0.02em;">
+                Eba! Seu depósito foi realizado 💰
+              </h1>
+              <div style="margin:10px auto 14px;">
+                <svg width="110" height="72" viewBox="0 0 110 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="35" y="14" width="40" height="40" rx="14" fill="${primary}" fill-opacity="0.24" stroke="#141418" stroke-width="2.2"/>
+                  <circle cx="48" cy="30" r="2.6" fill="#141418"/>
+                  <circle cx="62" cy="30" r="2.6" fill="#141418"/>
+                  <path d="M50 40C52.5 43.5 57.5 43.5 60 40" stroke="#141418" stroke-width="2.2" stroke-linecap="round"/>
+                  <rect x="14" y="12" width="16" height="10" rx="3" transform="rotate(-18 14 12)" fill="${accent}" stroke="#141418" stroke-width="1.8"/>
+                  <rect x="80" y="10" width="16" height="10" rx="3" transform="rotate(18 80 10)" fill="${accent}" stroke="#141418" stroke-width="1.8"/>
+                  <path d="M35 34L22 24M75 34L88 24M46 54V63M64 54V63" stroke="#141418" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <p style="margin:0 0 10px;font-size:14px;line-height:1.55;color:#27272a;">
+                Olá, <strong>${firstName}</strong>! Seu crédito foi depositado e irá aparecer na sua conta <strong>${escapeHtml(destinationBankLabel)}</strong> em até <strong>2 horas</strong>.
+              </p>
+              <p style="margin:0 0 8px;font-size:13.5px;line-height:1.55;color:#27272a;font-weight:700;">
+                O Contrato do Crédito, o Termo de Autorização e o Comprovante do Depósito já estão disponíveis no seu Portal Exclusivo.
+              </p>
+              <p style="margin:0 0 18px;font-size:12.5px;line-height:1.5;color:#52525b;">
+                Para acessar e baixar os 3 arquivos PDF com segurança, entre com seu <strong>CPF e código PIN</strong> no botão abaixo.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 28px 20px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e4e4e7;border-radius:14px;overflow:hidden;">
+                <tr>
+                  <td style="padding:14px 18px;border-bottom:1px solid #f1f5f9;">
+                    <div style="font-size:12px;color:#71717a;">Crédito disponibilizado em:</div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:4px;">
+                      <tr>
+                        <td style="font-size:14px;font-weight:700;color:#141418;">${escapeHtml(disbursedDateLabel)}</td>
+                        <td align="right" style="font-size:15px;font-weight:800;color:${accent};">${formatCurrencyBRL(principalAmount)}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 18px;">
+                    <div style="font-size:12px;color:#71717a;">1ª cobrança / vencimento em:</div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:4px;">
+                      <tr>
+                        <td style="font-size:14px;font-weight:700;color:#141418;">${escapeHtml(firstDueDateLabel)}</td>
+                        <td align="right" style="font-size:15px;font-weight:800;color:#141418;">${formatCurrencyBRL(firstDueAmount)}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:0 18px 16px;">
+                    <div style="background:#e6f9f2;border:1px solid #b8eed9;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:#0f5132;">
+                      <strong>💡 Dica:</strong> Se você pagar seu crédito antes do vencimento, tem desconto proporcional nos encargos. <strong>Pagou antes? Pagou menos juros!</strong>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 18px;border-top:1px solid #f1f5f9;">
+                    <div style="font-size:12px;color:#71717a;">Método de pagamento:</div>
+                    <div style="font-size:13.5px;font-weight:700;color:${primary};margin-top:2px;">${escapeHtml(paymentMethodLabel)}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 18px;border-top:1px solid #f1f5f9;">
+                    <div style="font-size:12px;color:#71717a;">Número do contrato / Autenticação PIX:</div>
+                    <div style="font-size:13.5px;font-weight:800;color:#141418;margin-top:2px;font-family:monospace;">${escapeHtml(contractCode)}</div>
+                    <div style="font-size:11px;color:#71717a;margin-top:2px;font-family:monospace;">Auth: ${escapeHtml(authCode)}</div>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="text-align:center;margin:18px 0 6px;">
+                <a href="${escapeHtml(portalUrl)}" target="_blank" rel="noreferrer" style="display:inline-block;background:${primary};color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:10px;">
+                  Acessar Portal &amp; Baixar 3 Documentos PDF
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          ${
+            referralUrl
+              ? `<tr>
+            <td style="padding:0 28px 24px;">
+              <div style="background:#e8fbf4;border-radius:14px;padding:20px 18px;text-align:center;">
+                <div style="font-size:18px;font-weight:800;color:#141418;line-height:1.25;">
+                  Gostou de usar a ${escapeHtml(branding.tradeName)}? Indique a gente e ganhe ${formatCurrencyBRL(referralBonusAmount)}!
+                </div>
+                <p style="margin:8px 0 14px;font-size:13px;color:#3f3f46;line-height:1.5;">
+                  Você ganha <strong>${formatCurrencyBRL(referralBonusAmount)}</strong> de bônus para cada amigo indicado que contratar uma oferta e pagar em dia 😉
+                </p>
+                <a href="${escapeHtml(referralUrl)}" target="_blank" rel="noreferrer" style="display:inline-block;background:${accent};color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 28px;border-radius:9px;">
+                  Indicar a ${escapeHtml(branding.tradeName)}
+                </a>
+              </div>
+            </td>
+          </tr>`
+              : ""
+          }
+
+          <tr>
+            <td style="padding:14px 28px 24px;text-align:center;font-size:11px;line-height:1.55;color:#71717a;border-top:1px solid #f1f5f9;">
+              <div>${escapeHtml(companyFooter)}</div>
+              <div style="margin-top:4px;">
+                &copy; ${new Date().getFullYear()} ${escapeHtml(branding.tradeName)} — Todos os direitos reservados • Desenvolvido por: Weder F. da Silva
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 export async function getEmailProviderConfig(): Promise<EmailProviderConfig> {
   const db = getDb();
   const defaults: EmailProviderConfig = {
